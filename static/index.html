@@ -5,11 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BlueWhale</title>
     <link rel="icon" type="image/svg+xml" href="/whale-logo.svg">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700&display=swap" rel="stylesheet">
-
     <style>
         body {
             margin: 0;
@@ -24,117 +22,191 @@
             justify-content: center;
             gap: 16px;
             margin: 24px 0 0;
+            padding: 0 20px;
             font-size: 2.5rem;
             font-weight: 700;
-            padding: 0 20px;
         }
-        h1 img {
-            height: 1.4em;
-            width: auto;
-        }
-        #status {
-            margin-top: 20px;
-            font-size: 0.9rem;
-            font-weight: 400;
-        }
+        h1 img { height: 1.4em; width: auto; }
+
+        #status { margin-top: 12px; font-size: 0.9rem; font-weight: 400; }
+
         #map {
             width: 95%;
             max-width: 1400px;
-            height: 80vh;
+            height: 75vh;
             margin: 15px auto 30px;
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: var(--c);
+        }
+
+        .card { max-width: 260px; text-align: left; color: #222; font-family: sans-serif; }
+        .card img { width: 100%; border-radius: 6px; }
+        .card h3 { margin: 8px 0 2px; }
+        .card p { font-size: 0.85rem; }
+        .note { font-size: 0.8rem; color: #666; }
+        .note.warn { color: #a33; }
     </style>
 </head>
 <body>
     <h1>
         <img src="/whale-logo.svg" alt="Кит">
-        <span>BlueWhale</span>
+        <span>Трекер краснокнижных морских млекопитающих</span>
     </h1>
 
     <div id="status">Загрузка данных…</div>
     <div id="map"></div>
 
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script>
-        const jsonUrl = "https://www.movebank.org/movebank/service/public/json";
-        const study_id = 16880941;
-        const animals = ["Mary", "Butterball", "Schaumboch"];
-        const colors = ["#FFFF00", "#0099FF", "#FF00FF"];
-        const maxEvents = 100;
-        const sensorType = "gps";
+        const COLORS = ["#FFFF00", "#0099FF", "#FF00FF", "#00FF99", "#FF6600", "#FFFFFF"];
+        const PARALLEL = 3;
+        const DESC_LIMIT = 300;
+
+        let map, infoWindow, AdvancedMarkerElement;
+        let overlays = [];
+        let loadToken = 0;
+
+        const statusEl = document.getElementById("status");
+
+        function esc(s) {
+            return String(s ?? "").replace(/[&<>"']/g, c =>
+                ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        }
 
         async function initMap() {
             const { Map, InfoWindow } = await google.maps.importLibrary("maps");
-            const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+            ({ AdvancedMarkerElement } = await google.maps.importLibrary("marker"));
 
-            const map = new Map(document.getElementById("map"), {
+            map = new Map(document.getElementById("map"), {
                 center: { lat: 20, lng: 0 },
                 zoom: 2,
                 mapId: "DEMO_MAP_ID"
             });
-            const info = new InfoWindow();
-            const status = document.getElementById("status");
+            infoWindow = new InfoWindow();
 
-            $.getJSON(jsonUrl + "?callback=?", {
-                study_id: study_id,
-                individual_local_identifiers: animals,
-                max_events_per_individual: maxEvents,
-                sensor_type: sensorType
-            }).done(function (data) {
-                if (!data.individuals || data.individuals.length === 0) {
-                    status.textContent = "Данные не найдены: проверьте ID исследования, имена животных и права доступа.";
-                    return;
+            loadAnimals("/api/animals");
+        }
+
+        function clearMap() {
+            overlays.forEach(o => (o.setMap ? o.setMap(null) : (o.map = null)));
+            overlays = [];
+            infoWindow.close();
+        }
+
+        async function loadAnimals(url) {
+            const token = ++loadToken;
+            clearMap();
+
+            let animals;
+            try {
+                animals = await (await fetch(url)).json();
+            } catch (e) {
+                statusEl.textContent = "Не удалось загрузить список видов.";
+                return;
+            }
+
+            const bounds = new google.maps.LatLngBounds();
+            let next = 0, done = 0, shown = 0, errors = 0;
+
+            async function worker() {
+                while (next < animals.length) {
+                    if (token !== loadToken) return;
+                    const i = next++;
+                    const animal = animals[i];
+                    statusEl.textContent = `Запрашиваю Movebank: готово ${done} из ${animals.length}…`;
+
+                    try {
+                        const res = await (await fetch("/api/points?animal_id=" + animal.id)).json();
+                        if (token !== loadToken) return;
+                        if (res.error) errors++;
+                        if (res.points && res.points.length) {
+                            shown++;
+                            drawAnimal(animal, res.points, COLORS[i % COLORS.length], bounds);
+                            map.fitBounds(bounds);
+                        }
+                    } catch (e) {
+                        errors++;
+                    }
+                    done++;
                 }
+            }
+            await Promise.all(Array.from({ length: PARALLEL }, worker));
+            if (token !== loadToken) return;
 
-                const bounds = new google.maps.LatLngBounds();
+            statusEl.textContent = shown === 0
+                ? "В Movebank нет доступных данных для этих видов."
+                : `Показано видов: ${shown} из ${animals.length}`;
+            if (errors) statusEl.textContent += ` (ошибок запросов: ${errors})`;
+        }
 
-                data.individuals.forEach(function (ind, i) {
-                    const locs = ind.locations;
-                    if (!locs || locs.length === 0) return;
-                    const color = colors[i % colors.length];
+        function cardHtml(animal, note) {
+            const desc = animal.description || "";
+            const short = desc.length > DESC_LIMIT ? desc.slice(0, DESC_LIMIT) + "…" : desc;
+            return `
+                <div class="card">
+                    <img src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">
+                    <h3>${esc(animal.scientific_name)} (${esc(animal.status)})</h3>
+                    ${note}
+                    <p>${esc(short)}</p>
+                    <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
+                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
+                </div>`;
+        }
 
-                    const path = locs.map(function (l) {
-                        return { lat: l.location_lat, lng: l.location_long };
-                    });
-                    new google.maps.Polyline({
-                        path: path,
-                        strokeColor: color,
-                        strokeOpacity: 0.8,
-                        strokeWeight: 2,
-                        map: map
-                    });
-                    path.forEach(function (p) { bounds.extend(p); });
+        function addMarker(position, content, title, html) {
+            const marker = new AdvancedMarkerElement({ map, position, content, title });
+            marker.addListener("click", () => {
+                infoWindow.setContent(html);
+                infoWindow.open({ map, anchor: marker });
+            });
+            overlays.push(marker);
+        }
 
-                    const last = locs[locs.length - 1];
-                    const dot = document.createElement("div");
-                    dot.style.cssText = "width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:" + color;
+        function makeEl(className, color) {
+            const el = document.createElement("div");
+            el.className = className;
+            el.style.setProperty("--c", color);
+            return el;
+        }
 
-                    const marker = new AdvancedMarkerElement({
-                        map: map,
-                        position: { lat: last.location_lat, lng: last.location_long },
-                        content: dot,
-                        title: ind.individual_local_identifier
-                    });
-                    marker.addListener("click", function () {
-                        info.setContent(
-                            "<b>" + ind.individual_local_identifier + "</b><br>" +
-                            "Последняя точка: " + new Date(last.timestamp).toLocaleString("ru-RU")
-                        );
-                        info.open({ map: map, anchor: marker });
-                    });
-                });
+        function drawAnimal(animal, points, color, bounds) {
+            const byIndividual = {};
+            points.filter(p => p.kind !== "approx")
+                  .forEach(p => (byIndividual[p.individual] ??= []).push(p));
 
-                map.fitBounds(bounds);
-                status.textContent = "Показано животных: " + data.individuals.length;
-            }).fail(function () {
-                status.textContent = "Не удалось загрузить данные из Movebank.";
+            Object.entries(byIndividual).forEach(([name, pts]) => {
+                const path = pts.map(p => ({ lat: p.lat, lng: p.lng }));
+                path.forEach(p => bounds.extend(p));
+                overlays.push(new google.maps.Polyline({
+                    path, strokeColor: color, strokeOpacity: 0.8, strokeWeight: 2, map
+                }));
+
+                const last = pts[pts.length - 1];
+                const note = `<div class="note">Особь: ${esc(name)}, последняя точка: ${esc(last.observed_at)}</div>`;
+                addMarker({ lat: last.lat, lng: last.lng }, makeEl("dot", color),
+                          animal.scientific_name, cardHtml(animal, note));
+            });
+
+            points.filter(p => p.kind === "approx").forEach(p => {
+                const position = { lat: p.lat, lng: p.lng };
+                bounds.extend(position);
+                const note = `<div class="note warn">Приблизительное положение: район исследования
+                    «${esc(p.study_name)}» в Movebank. Данные этого исследования закрыты владельцами,
+                    точка показывает место работы учёных, а не местоположение животного.</div>`;
+                addMarker(position, makeEl("dot", color),
+                          animal.scientific_name, cardHtml(animal, note));
             });
         }
     </script>
     <script async defer
-        src="https://maps.googleapis.com/maps/api/js?key=ТВОЙ_КЛЮЧ&loading=async&callback=initMap">
+        src="https://maps.googleapis.com/maps/api/js?key={{GOOGLE_MAPS_KEY}}&loading=async&callback=initMap">
     </script>
 </body>
 </html>
