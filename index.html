@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BlueWhale</title>
+    <link rel="icon" type="image/svg+xml" href="/whale-logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background-color: #4a6a94;
+            color: #eef1f4;
+            font-family: "Merriweather", serif;
+            text-align: center;
+        }
+        h1 {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin: 24px 0 0;
+            padding: 0 20px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        h1 img { height: 1.4em; width: auto; }
+
+        #status { margin-top: 12px; font-size: 0.9rem; font-weight: 400; }
+
+        #map {
+            width: 95%;
+            max-width: 1400px;
+            height: 75vh;
+            margin: 15px auto 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: var(--c);
+        }
+
+        .card { max-width: 260px; text-align: left; color: #222; font-family: sans-serif; }
+        .card img { width: 100%; border-radius: 6px; }
+        .card h3 { margin: 8px 0 2px; }
+        .card p { font-size: 0.85rem; }
+        .note { font-size: 0.8rem; color: #666; }
+        .note.warn { color: #a33; }
+
+
+
+        /*Часть Афы -----------------------------------------*/
+        .mainBtn {
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          z-index: 1001;
+          width: 50px;
+          height: 50px;
+          border-radius: 50%;
+          background: #ffffff;
+          color: #357ab8;
+          font-size: 22px;
+          border: 2px solid #357ab8;
+        }
+        .drawer {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 260px;
+          height: 100%;
+          background: #ffffff url('whales.png') center / cover no-repeat;
+          padding: 80px 20px 20px;
+          box-sizing: border-box;
+          transform: translateX(-100%);
+          transition: transform 0.6s ease;
+          z-index: 1000;
+          overflow-y: auto;
+        }
+        .drawer.open {
+          transform: translateX(0);
+        }
+
+        /*Кнопки внутри шторки*/
+        .itemBtn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 5px 12px;
+            border: none;
+            border-radius: 6px;
+            background: #4a90e2;
+            color: #fff;
+            font-size: 25px;
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: background 0.25s;
+        }
+
+        .itemBtn:hover {
+            background: #357ab8;
+        }
+
+        /*Кружок в кнопке*/
+        .dotinBtn {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            flex-shrink: 0;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        /*Точка внутри кружка*/
+        .itemBtn.open .dotinBtn::after {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        /*Свечение при наводе на кнопку*/
+        .itemBtn.open {
+            background: #357ab8;
+            
+        }
+
+        /*Подгруппа*/
+        .sub {
+            display: none;
+            margin: 0 0 10px 20px;
+        }
+        .sub.open {
+            display: block;
+        }
+
+        /*Подпункты поменьше*/
+        .sub .itemBtn {
+            padding: 8px 12px;
+            font-size: 20px;
+            background: #3a6fb0c7;
+        }
+        .sub .itemBtn:hover {
+            background: #2f5c94;
+        }
+
+
+        /*Шторка с инфой*/
+        .drawer2 {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 300px;
+            height: 100%;
+            background: #fff;
+            color: #222;
+            padding: 60px 20px 20px;
+            box-sizing: border-box;
+            z-index: 999;
+            display: none;
+            overflow-y: auto;
+        }
+
+        .drawer2.open {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>
+        <img src="/whale-logo.svg" alt="Кит">
+        <span>Трекер краснокнижных морских млекопитающих</span>
+    </h1>
+
+    <div id="status">Загрузка данных…</div>
+    <div id="map"></div>
+
+    <button class="mainBtn" id="mainbutton" aria-label="Открыть меню">☰</button>
+
+    <aside class="drawer" id="drawer"></aside>
+
+    <aside class="drawer2" id="drawerRight">
+    <div id="rightContent"></div>
+    </aside>
+
+    <script>
+        const COLORS = ["#FFFF00", "#0099FF", "#FF00FF", "#00FF99", "#FF6600", "#FFFFFF"];
+        const PARALLEL = 3;
+        const DESC_LIMIT = 300;
+
+        let map, infoWindow, AdvancedMarkerElement;
+        let overlays = [];
+        let loadToken = 0;
+
+        const statusEl = document.getElementById("status");
+
+        function esc(s) {
+            return String(s ?? "").replace(/[&<>"']/g, c =>
+                ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        }
+
+        async function initMap() {
+            const { Map, InfoWindow } = await google.maps.importLibrary("maps");
+            ({ AdvancedMarkerElement } = await google.maps.importLibrary("marker"));
+
+            map = new Map(document.getElementById("map"), {
+                center: { lat: 20, lng: 0 },
+                zoom: 2,
+                mapId: "DEMO_MAP_ID"
+            });
+            infoWindow = new InfoWindow();
+
+            loadAnimals("/api/animals");
+        }
+
+        function clearMap() {
+            overlays.forEach(o => (o.setMap ? o.setMap(null) : (o.map = null)));
+            overlays = [];
+            infoWindow.close();
+        }
+
+        async function loadAnimals(url) {
+            const token = ++loadToken;
+            clearMap();
+
+            let animals;
+            try {
+                animals = await (await fetch(url)).json();
+            } catch (e) {
+                statusEl.textContent = "Не удалось загрузить список видов.";
+                return;
+            }
+
+            const bounds = new google.maps.LatLngBounds();
+            let next = 0, done = 0, shown = 0, errors = 0;
+
+            async function worker() {
+                while (next < animals.length) {
+                    if (token !== loadToken) return;
+                    const i = next++;
+                    const animal = animals[i];
+                    statusEl.textContent = `Запрашиваю Movebank: готово ${done} из ${animals.length}…`;
+
+                    try {
+                        const res = await (await fetch("/api/points?animal_id=" + animal.id)).json();
+                        if (token !== loadToken) return;
+                        if (res.error) errors++;
+                        if (res.points && res.points.length) {
+                            shown++;
+                            drawAnimal(animal, res.points, COLORS[i % COLORS.length], bounds);
+                            map.fitBounds(bounds);
+                        }
+                    } catch (e) {
+                        errors++;
+                    }
+                    done++;
+                }
+            }
+            await Promise.all(Array.from({ length: PARALLEL }, worker));
+            if (token !== loadToken) return;
+
+            statusEl.textContent = shown === 0
+                ? "В Movebank нет доступных данных для этих видов."
+                : `Показано видов: ${shown} из ${animals.length}`;
+            if (errors) statusEl.textContent += ` (ошибок запросов: ${errors})`;
+        }
+
+        function cardHtml(animal, note) {
+            const desc = animal.description || "";
+            const short = desc.length > DESC_LIMIT ? desc.slice(0, DESC_LIMIT) + "…" : desc;
+            return `
+                <div class="card">
+                    <img src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">
+                    <h3>${esc(animal.scientific_name)} (${esc(animal.status)})</h3>
+                    ${note}
+                    <p>${esc(short)}</p>
+                    <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
+                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
+                </div>`;
+        }
+
+        function addMarker(position, content, title, html, animalId) {
+            const marker = new AdvancedMarkerElement({ map, position, content, title });
+            marker.addListener("click", () => {
+                infoWindow.setContent(html);
+                infoWindow.open({ map, anchor: marker });
+                if (animalId != null) highlightSpecies(animalId);
+            });
+            overlays.push(marker);
+        }
+
+        function makeEl(className, color) {
+            const el = document.createElement("div");
+            el.className = className;
+            el.style.setProperty("--c", color);
+            return el;
+        }
+
+        function drawAnimal(animal, points, color, bounds) {
+            const byIndividual = {};
+            points.filter(p => p.kind !== "approx")
+                  .forEach(p => (byIndividual[p.individual] ??= []).push(p));
+
+            Object.entries(byIndividual).forEach(([name, pts]) => {
+                const path = pts.map(p => ({ lat: p.lat, lng: p.lng }));
+                path.forEach(p => bounds.extend(p));
+                overlays.push(new google.maps.Polyline({
+                    path, strokeColor: color, strokeOpacity: 0.8, strokeWeight: 2, map
+                }));
+
+                const last = pts[pts.length - 1];
+                const note = `<div class="note">Особь: ${esc(name)}, последняя точка: ${esc(last.observed_at)}</div>`;
+                addMarker({ lat: last.lat, lng: last.lng }, makeEl("dot", color),
+                            animal.scientific_name, cardHtml(animal, note), animal.id);
+            });
+
+            points.filter(p => p.kind === "approx").forEach(p => {
+                const position = { lat: p.lat, lng: p.lng };
+                bounds.extend(position);
+                const note = `<div class="note warn">Приблизительное положение: район исследования
+                    «${esc(p.study_name)}» в Movebank. Данные этого исследования закрыты владельцами,
+                    точка показывает место работы учёных, а не местоположение животного.</div>`;
+                addMarker(position, makeEl("dot", color),
+                            animal.scientific_name, cardHtml(animal, note), animal.id);
+            });
+        }
+
+
+        /*Часть Афы -----------------------------------------*/
+        const btn = document.getElementById('mainbutton');
+        const drawer = document.getElementById('drawer');
+        let buttons = [];
+        let subButtons = [];
+        let familiesData = [];
+        let menuPromise = null;
+
+        function buildMenu() {
+            drawer.innerHTML = "";
+
+            buttons.forEach((title, i) => {
+                const item = document.createElement('div');
+                item.className = 'item';
+
+                const mainBtn = document.createElement('button');
+                mainBtn.className = 'itemBtn';
+                mainBtn.innerHTML = '<span class="dotinBtn"></span>' + title;
+                mainBtn.onclick = () => toggleMain(mainBtn);
+                item.appendChild(mainBtn);
+
+                const subs = subButtons[i] || [];
+                if (subs.length > 0) {
+                const sub = document.createElement('div');
+                sub.className = 'sub';
+                subs.forEach((subTitle, j) => {
+                    const subBtn = document.createElement('button');
+                    subBtn.className = 'itemBtn subBtn';
+                    subBtn.innerHTML = '<span class="dotinBtn"></span>' + subTitle;
+                    subBtn.dataset.familyIndex = i;
+                    subBtn.dataset.animalIndex = j;
+                    subBtn.onclick = () => selectSub(subBtn);
+                    sub.appendChild(subBtn);
+                });
+                item.appendChild(sub);
+                }
+
+                drawer.appendChild(item);
+            });
+        }
+
+        async function loadMenu() {
+            if (!menuPromise) {
+                menuPromise = (async () => {
+                try {
+                    const grouped = await (await fetch("/api/grouped")).json();
+                    familiesData = Object.entries(grouped).map(([family, animals]) => ({ family, animals }));
+                    buttons    = familiesData.map(f => f.family);
+                    subButtons = familiesData.map(f => f.animals.map(a => a.scientific_name));
+                    buildMenu();
+                } catch (e) {
+                    console.error(e);
+                    menuPromise = null;
+                    drawer.innerHTML = "<p style='color:#fff'>Ошибка.</p>";
+                }
+            })();
+            }
+            return menuPromise;
+        }
+
+        //Для кнопочек
+        function toggleMain(btn) {
+            btn.classList.toggle('open');
+            btn.nextElementSibling?.classList.toggle('open');
+        }
+
+        //Шторка
+        function toggleDrawer() {
+            const isOpen = drawer.classList.toggle('open');
+            btn.textContent = isOpen ? '✖' : '☰';
+        }
+
+        btn.addEventListener('click', toggleDrawer);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
+        });
+
+        //Вторая шторка
+        function selectSub(btnEl) {
+        const wasActive = btnEl.classList.contains('open');
+        document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+
+        if (!wasActive) {
+            btnEl.classList.add('open');
+            const fIdx = +btnEl.dataset.familyIndex;
+            const aIdx = +btnEl.dataset.animalIndex;
+            const family = familiesData[fIdx];
+            const animal = family.animals[aIdx];
+            
+            openAnimalCard(animal, family.family);
+        } else {
+            closeRightDrawer();
+        }
+        }
+
+        async function highlightSpecies(animalId) {
+            if (!familiesData.length) await loadMenu();
+
+            let fIdx = -1, aIdx = -1;
+            for (let i = 0; i < familiesData.length; i++) {
+                const j = familiesData[i].animals.findIndex(a => String(a.id) === String(animalId));
+                if (j !== -1) { fIdx = i; aIdx = j; break; }
+            }
+            if (fIdx === -1) return;
+
+            if (!drawer.classList.contains("open")) toggleDrawer();
+
+            const familyBtn = drawer.querySelectorAll('.item > .itemBtn')[fIdx];
+            const speciesBtn = drawer.querySelectorAll('.sub')[fIdx]
+                                        ?.querySelectorAll('.subBtn')[aIdx];
+            if (!familyBtn || !speciesBtn) return;
+
+            if (!familyBtn.classList.contains("open")) {
+                familyBtn.classList.add("open");
+                familyBtn.nextElementSibling?.classList.add("open");
+            }
+            drawer.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+            speciesBtn.classList.add("open");
+            speciesBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+
+            const family = familiesData[fIdx];
+            const animal = family.animals[aIdx];
+            openAnimalCard(animal, family.family);
+        }
+
+        function openAnimalCard(animal, family) {
+            document.getElementById('rightContent').innerHTML = animalCardHtml(animal, family);
+            document.getElementById('drawerRight').classList.add('open');
+        }
+
+        function animalCardHtml(animal, family) {
+        const desc = animal.description || "";
+        return `
+            <h2>${esc(animal.scientific_name)}</h2>
+            <p><b>Семейство:</b> ${esc(family)}</p>
+            <p><b>Статус:</b> ${esc(animal.status)}</p>
+            ${animal.image_url ? `<img src="${esc(animal.image_url)}" alt="" style="width:100%;border-radius:6px">` : ""}
+            <p>${esc(desc)}</p>
+            <p>
+            <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
+            <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
+            </p>`;
+        }
+
+        function closeRightDrawer() {
+            document.getElementById('drawerRight').classList.remove('open');
+            document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+        }
+        loadMenu();
+    </script>
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key={{GOOGLE_MAPS_KEY}}&loading=async&callback=initMap">
+    </script>
+</body>
+</html>
