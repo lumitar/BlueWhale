@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MapieYo</title>
+</head>
+<body>
+    <img src="priplili.png" alt="" style="display: block;width: 95%;max-width: 1400px;height: 80vh;margin: 150px auto 30px;object-fit: cover;object-position: center;border-radius: 12px;">
+    <style>
+        body {background-color: #7295ff;}
+        /*Кнопка сверху*/
+        .mainBtn {
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          z-index: 1001;
+          width: 50px;
+          height: 50px;
+          border-radius: 50%;
+          background: #ffffff;
+          color: #357ab8;
+          font-size: 22px;
+          border: 2px solid #357ab8;
+        }
+        .drawer {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 260px;
+          height: 100%;
+          background: #ffffff url('whales.png') center / cover no-repeat;
+          padding: 80px 20px 20px;
+          box-sizing: border-box;
+          transform: translateX(-100%);
+          transition: transform 0.6s ease;
+          z-index: 1000;
+        }
+        .drawer.open {
+          transform: translateX(0);
+        }
+
+        /*Кнопки внутри шторки*/
+      .itemBtn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        margin-bottom: 15px;
+        padding: 5px 12px;
+        border: none;
+        border-radius: 6px;
+        background: #4a90e2;
+        color: #fff;
+        font-size: 25px;
+        text-align: left;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: background 0.25s;
+      }
+
+      .itemBtn:hover {
+        background: #357ab8;
+      }
+
+      /*Кружок в кнопке*/
+      .dotinBtn {
+        width: 16px;
+        height: 16px;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        flex-shrink: 0;
+        position: relative;
+        box-sizing: border-box;
+      }
+
+      /*Точка внутри кружка*/
+      .itemBtn.open .dotinBtn::after {
+        content: '';
+        position: absolute;
+        inset: 2px;
+        border-radius: 50%;
+        background: #fff;
+      }
+
+      /*Свечение при наводе на кнопку*/
+      .itemBtn.open {
+        background: #357ab8;
+        
+      }
+
+      /*Подгруппа*/
+      .sub {
+        display: none;
+        margin: 0 0 10px 20px;
+      }
+      .sub.open {
+        display: block;
+      }
+
+      /*Подпункты поменьше*/
+      .sub .itemBtn {
+        padding: 8px 12px;
+        font-size: 20px;
+        background: #3a6fb0c7;
+      }
+      .sub .itemBtn:hover {
+        background: #2f5c94;
+      }
+
+
+      /*Шторка с инфой*/
+      .drawer2 {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 300px;
+        height: 100%;
+        background: #fff;
+        color: #222;
+        padding: 60px 20px 20px;
+        box-sizing: border-box;
+        z-index: 999;
+        display: none;
+        overflow-y: auto;
+      }
+
+      .drawer2.open {
+        display: block;
+      }
+</style>
+</head>
+<body>
+  <button class="mainBtn" id="mainbutton" aria-label="Открыть меню">☰</button>
+
+  <aside class="drawer" id="drawer"></aside>
+
+  <aside class="drawer2" id="drawerRight">
+  <div id="rightContent"></div>
+</aside>
+
+<script>
+  const btn = document.getElementById('mainbutton');
+  const drawer = document.getElementById('drawer');
+
+  //Менюшка
+  const buttons = ["Кнопка бебе", "Кнопка бубу", "Кнопка аааа"];
+  const subButtons = [
+    ["вацаукцака", "уауауа", "амкмк"],
+    ["уауауауааыыаыцва", "кмкмвкмк"],
+    []
+  ];
+
+  buttons.forEach((title, i) => {
+    const item = document.createElement('div');
+    item.className = 'item';
+
+    const mainBtn = document.createElement('button');
+    mainBtn.className = 'itemBtn';
+    mainBtn.innerHTML = '<span class="dotinBtn"></span>' + title;
+    mainBtn.onclick = () => toggleMain(mainBtn);
+    item.appendChild(mainBtn);
+
+    const subs = subButtons[i] || [];
+    if (subs.length > 0) {
+      const sub = document.createElement('div');
+      sub.className = 'sub';
+      subs.forEach(subTitle => {
+        const subBtn = document.createElement('button');
+        subBtn.className = 'itemBtn subBtn';
+        subBtn.innerHTML = '<span class="dotinBtn"></span>' + subTitle;
+        subBtn.onclick = () => selectSub(subBtn);
+        sub.appendChild(subBtn);
+      });
+      item.appendChild(sub);
+    }
+
+    drawer.appendChild(item);
+  });
+
+  //Для кнопочек
+  function toggleMain(btn) {
+    btn.classList.toggle('open');
+    btn.nextElementSibling.classList.toggle('open');
+  }
+
+  //Шторка
+  function toggleDrawer() {
+    const isOpen = drawer.classList.toggle('open');
+    btn.classList.toggle('active', isOpen);
+    btn.textContent = isOpen ? '✖' : '☰';
+  }
+
+  btn.addEventListener('click', toggleDrawer);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
+  });
+
+  //Вторая шторка
+
+  const subInfo = {
+    "вацаукцака": "<h2>Вацаукцака</h2><p>вкпукпукп.</p>",
+    "уауауа":     "<h2>Уауауа</h2><p>купкпкуп.</p>",
+    "уауауауааыыаыцва": "<h2>кпкпкп</h2><p>кпкпкпкп</p>"
+  };
+
+  function selectSub(btn) {
+    const wasActive = btn.classList.contains('open');
+    document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+
+    if (!wasActive) {
+      btn.classList.add('open');
+      const title = btn.textContent.trim();
+      const info = subInfo[title] || '<p>Информация не найдена</p>';
+
+      document.getElementById('rightContent').innerHTML = info;
+      document.getElementById('drawerRight').classList.add('open');
+    } else {
+      closeRightDrawer();
+    }
+  }
+
+  function closeRightDrawer() {
+    document.getElementById('drawerRight').classList.remove('open');
+  }
+</script>
+</body>
+</html>
