@@ -4,11 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MapieYo</title>
-</head>
-<body>
-    <img src="priplili.png" alt="" style="display: block;width: 95%;max-width: 1400px;height: 80vh;margin: 150px auto 30px;object-fit: cover;object-position: center;border-radius: 12px;">
     <style>
         body {background-color: #7295ff;}
+
         /*Кнопка сверху*/
         .mainBtn {
           position: fixed;
@@ -22,7 +20,9 @@
           color: #357ab8;
           font-size: 22px;
           border: 2px solid #357ab8;
+          cursor: pointer;
         }
+
         .drawer {
           position: fixed;
           top: 0;
@@ -41,188 +41,252 @@
         }
 
         /*Кнопки внутри шторки*/
-      .itemBtn {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        margin-bottom: 15px;
-        padding: 5px 12px;
-        border: none;
-        border-radius: 6px;
-        background: #4a90e2;
-        color: #fff;
-        font-size: 25px;
-        text-align: left;
-        cursor: pointer;
-        box-sizing: border-box;
-        transition: background 0.25s;
-      }
+        .itemBtn {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          width: 100%;
+          margin-bottom: 15px;
+          padding: 5px 12px;
+          border: none;
+          border-radius: 6px;
+          background: #4a90e2;
+          color: #fff;
+          font-size: 25px;
+          text-align: left;
+          cursor: pointer;
+          box-sizing: border-box;
+          transition: background 0.25s;
+        }
 
-      .itemBtn:hover {
-        background: #357ab8;
-      }
+        .itemBtn:hover {
+          background: #357ab8;
+        }
 
-      /*Кружок в кнопке*/
-      .dotinBtn {
-        width: 16px;
-        height: 16px;
-        border: 2px solid #fff;
-        border-radius: 50%;
-        flex-shrink: 0;
-        position: relative;
-        box-sizing: border-box;
-      }
+        /*Кружок в кнопке*/
+        .dotinBtn {
+          width: 16px;
+          height: 16px;
+          border: 2px solid #fff;
+          border-radius: 50%;
+          flex-shrink: 0;
+          position: relative;
+          box-sizing: border-box;
+        }
 
-      /*Точка внутри кружка*/
-      .itemBtn.open .dotinBtn::after {
-        content: '';
-        position: absolute;
-        inset: 2px;
-        border-radius: 50%;
-        background: #fff;
-      }
+        /*Точка внутри кружка*/
+        .itemBtn.open .dotinBtn::after {
+          content: '';
+          position: absolute;
+          inset: 2px;
+          border-radius: 50%;
+          background: #fff;
+        }
 
-      /*Свечение при наводе на кнопку*/
-      .itemBtn.open {
-        background: #357ab8;
+        /*Свечение при наводе на кнопку*/
+        .itemBtn.open {
+          background: #357ab8;
+        }
+
+        /*Подгруппа*/
+        .sub {
+          display: none;
+          margin: 0 0 10px 20px;
+        }
+        .sub.open {
+          display: block;
+        }
+
+        /*Подпункты поменьше*/
+        .sub .itemBtn {
+          padding: 8px 12px;
+          font-size: 20px;
+          background: #3a6fb0c7;
+        }
+        .sub .itemBtn:hover {
+          background: #2f5c94;
+        }
+
+        /*Панель с животным (вместо drawer2)*/
+        .drawer2 {
+          position: fixed;
+          top: 0;
+          right: 0;
+          /* Увеличили ширину панели с 300px до 450px */
+          width: 450px;
+          height: 100%;
+          background: transparent;
+          color: #222;
+          padding: 20px;
+          box-sizing: border-box;
+          z-index: 999;
+          display: none;
+          overflow-y: auto;
+        }
+
+        .drawer2.open {
+          display: block;
+        }
+
+        /*Картинка животного с обводкой*/
+        .animal-img {
+          display: block;
+          width: 100%;
+          /* Задаем фиксированную высоту, чтобы картинка стала крупной */
+          height: 300px; 
+          border: 4px solid #357ab8;
+          border-radius: 12px;
+          box-sizing: border-box;
+          object-fit: cover; /* Чтобы картинка не искажалась */
+        }
+
+        /*Блок с информацией под картинкой*/
+        .animal-info {
+          margin-top: 16px;
+          padding: 20px; /* Чуть больше внутренний отступ */
+          background: #f5f8ff;
+          border: 2px solid #4a90e2;
+          border-radius: 12px;
+          box-sizing: border-box;
+        }
         
-      }
+        /* Увеличили шрифты для читаемости */
+        .animal-info h2 {
+          margin: 0 0 12px;
+          font-size: 26px; 
+          color: #357ab8;
+        }
+        .animal-info p {
+          margin: 0;
+          font-size: 18px;
+          line-height: 1.6;
+        }
 
-      /*Подгруппа*/
-      .sub {
-        display: none;
-        margin: 0 0 10px 20px;
-      }
-      .sub.open {
-        display: block;
-      }
-
-      /*Подпункты поменьше*/
-      .sub .itemBtn {
-        padding: 8px 12px;
-        font-size: 20px;
-        background: #3a6fb0c7;
-      }
-      .sub .itemBtn:hover {
-        background: #2f5c94;
-      }
-
-
-      /*Шторка с инфой*/
-      .drawer2 {
-        position: fixed;
-        top: 0;
-        right: 0;
-        width: 300px;
-        height: 100%;
-        background: #fff;
-        color: #222;
-        padding: 60px 20px 20px;
-        box-sizing: border-box;
-        z-index: 999;
-        display: none;
-        overflow-y: auto;
-      }
-
-      .drawer2.open {
-        display: block;
-      }
-</style>
+        /* Адаптация для мобильных телефонов (чтобы панель не вылезала за экран) */
+        @media (max-width: 500px) {
+            .drawer2 {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
 <body>
-  <button class="mainBtn" id="mainbutton" aria-label="Открыть меню">☰</button>
+    <img src="priplili.png" alt="" style="display: block;width: 95%;max-width: 1400px;height: 80vh;margin: 150px auto 30px;object-fit: cover;object-position: center;border-radius: 12px;">
 
-  <aside class="drawer" id="drawer"></aside>
+    <button class="mainBtn" id="mainbutton" aria-label="Открыть меню">☰</button>
 
-  <aside class="drawer2" id="drawerRight">
-  <div id="rightContent"></div>
-</aside>
+    <aside class="drawer" id="drawer"></aside>
 
-<script>
-  const btn = document.getElementById('mainbutton');
-  const drawer = document.getElementById('drawer');
+    <aside class="drawer2" id="drawerRight">
+        <div id="rightContent"></div>
+    </aside>
 
-  //Менюшка
-  const buttons = ["Кнопка бебе", "Кнопка бубу", "Кнопка аааа"];
-  const subButtons = [
-    ["вацаукцака", "уауауа", "амкмк"],
-    ["уауауауааыыаыцва", "кмкмвкмк"],
-    []
-  ];
+    <script>
+      const btn = document.getElementById('mainbutton');
+      const drawer = document.getElementById('drawer');
 
-  buttons.forEach((title, i) => {
-    const item = document.createElement('div');
-    item.className = 'item';
+      //Менюшка
+      const buttons = ["Кнопка бебе", "Кнопка бубу", "Кнопка аааа"];
+      const subButtons = [
+        ["вацаукцака", "уауауа", "амкмк"],
+        ["уауауауааыыаыцва", "кмкмвкмк"],
+        []
+      ];
 
-    const mainBtn = document.createElement('button');
-    mainBtn.className = 'itemBtn';
-    mainBtn.innerHTML = '<span class="dotinBtn"></span>' + title;
-    mainBtn.onclick = () => toggleMain(mainBtn);
-    item.appendChild(mainBtn);
+      buttons.forEach((title, i) => {
+        const item = document.createElement('div');
+        item.className = 'item';
 
-    const subs = subButtons[i] || [];
-    if (subs.length > 0) {
-      const sub = document.createElement('div');
-      sub.className = 'sub';
-      subs.forEach(subTitle => {
-        const subBtn = document.createElement('button');
-        subBtn.className = 'itemBtn subBtn';
-        subBtn.innerHTML = '<span class="dotinBtn"></span>' + subTitle;
-        subBtn.onclick = () => selectSub(subBtn);
-        sub.appendChild(subBtn);
+        const mainBtn = document.createElement('button');
+        mainBtn.className = 'itemBtn';
+        mainBtn.innerHTML = '<span class="dotinBtn"></span>' + title;
+        mainBtn.onclick = () => toggleMain(mainBtn);
+        item.appendChild(mainBtn);
+
+        const subs = subButtons[i] || [];
+        if (subs.length > 0) {
+          const sub = document.createElement('div');
+          sub.className = 'sub';
+          subs.forEach(subTitle => {
+            const subBtn = document.createElement('button');
+            subBtn.className = 'itemBtn subBtn';
+            subBtn.innerHTML = '<span class="dotinBtn"></span>' + subTitle;
+            subBtn.onclick = () => selectSub(subBtn);
+            sub.appendChild(subBtn);
+          });
+          item.appendChild(sub);
+        }
+
+        drawer.appendChild(item);
       });
-      item.appendChild(sub);
-    }
 
-    drawer.appendChild(item);
-  });
+      //Для кнопочек
+      function toggleMain(btn) {
+        btn.classList.toggle('open');
+        btn.nextElementSibling.classList.toggle('open');
+      }
 
-  //Для кнопочек
-  function toggleMain(btn) {
-    btn.classList.toggle('open');
-    btn.nextElementSibling.classList.toggle('open');
-  }
+      //Шторка
+      function toggleDrawer() {
+        const isOpen = drawer.classList.toggle('open');
+        btn.textContent = isOpen ? '✖' : '☰';
+      }
 
-  //Шторка
-  function toggleDrawer() {
-    const isOpen = drawer.classList.toggle('open');
-    btn.classList.toggle('active', isOpen);
-    btn.textContent = isOpen ? '✖' : '☰';
-  }
+      btn.addEventListener('click', toggleDrawer);
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
+      });
 
-  btn.addEventListener('click', toggleDrawer);
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
-  });
+      //Вторая шторка (панель с животным)
 
-  //Вторая шторка
+      const subInfo = {
+        "вацаукцака": {
+          img: "priplili.png",
+          title: "Вацаукцака",
+          text: "вкпукпукп. Здесь может быть подробное описание животного."
+        },
+        "уауауа": {
+          img: "priplili.png",
+          title: "Уауауа",
+          text: "купкпкуп. Информация о животном."
+        },
+        "уауауауааыыаыцва": {
+          img: "priplili.png",
+          title: "кпкпкп",
+          text: "кпкпкпкп. Ещё немного текста о животном."
+        }
+      };
 
-  const subInfo = {
-    "вацаукцака": "<h2>Вацаукцака</h2><p>вкпукпукп.</p>",
-    "уауауа":     "<h2>Уауауа</h2><p>купкпкуп.</p>",
-    "уауауауааыыаыцва": "<h2>кпкпкп</h2><p>кпкпкпкп</p>"
-  };
+      function selectSub(btn) {
+        const wasActive = btn.classList.contains('open');
+        document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
 
-  function selectSub(btn) {
-    const wasActive = btn.classList.contains('open');
-    document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+        if (!wasActive) {
+          btn.classList.add('open');
+          const title = btn.textContent.trim();
+          const info = subInfo[title];
 
-    if (!wasActive) {
-      btn.classList.add('open');
-      const title = btn.textContent.trim();
-      const info = subInfo[title] || '<p>Информация не найдена</p>';
+          let html = '<p>Информация не найдена</p>';
+          if (info) {
+            html = `
+              <img class="animal-img" src="${info.img}" alt="${info.title}">
+              <div class="animal-info">
+                <h2>${info.title}</h2>
+                <p>${info.text}</p>
+              </div>
+            `;
+          }
 
-      document.getElementById('rightContent').innerHTML = info;
-      document.getElementById('drawerRight').classList.add('open');
-    } else {
-      closeRightDrawer();
-    }
-  }
+          document.getElementById('rightContent').innerHTML = html;
+          document.getElementById('drawerRight').classList.add('open');
+        } else {
+          closeRightDrawer();
+        }
+      }
 
-  function closeRightDrawer() {
-    document.getElementById('drawerRight').classList.remove('open');
-  }
-</script>
+      function closeRightDrawer() {
+        document.getElementById('drawerRight').classList.remove('open');
+      }
+    </script>
 </body>
 </html>
