@@ -162,11 +162,11 @@
             position: fixed;
             top: 0;
             right: 0;
-            width: 300px;
+            width: 450px;
             height: 100%;
-            background: #fff;
+            background: transparent;
             color: #222;
-            padding: 60px 20px 20px;
+            padding: 20px;
             box-sizing: border-box;
             z-index: 999;
             display: none;
@@ -176,21 +176,63 @@
         .drawer2.open {
             display: block;
         }
-        .drawer2:not(.open) .closeBtn { display:none}
+
+        .animal-card {
+            position: relative;
+        }
+
+        .animal-img {
+            display: block;
+            width: 100%;
+            height: 300px;
+            border: 4px solid #357ab8;
+            border-radius: 12px;
+            box-sizing: border-box;
+            object-fit: cover;
+        }
+
+        .animal-info {
+            margin-top: 16px;
+            padding: 20px;
+            background: #f5f8ff;
+            border: 2px solid #4a90e2;
+            border-radius: 12px;
+            box-sizing: border-box;
+        }
+
+        .animal-info h2 {
+            margin: 0 0 12px;
+            font-size: 26px;
+            color: #357ab8;
+        }
+        .animal-info p {
+            margin: 0 0 8px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        .animal-info a { color: #357ab8; }
 
         .closeBtn {
             position: absolute;
             top: 12px;
             right: 12px;
-            width: 50px;
-            height: 50px;
+            width: 44px;
+            height: 44px;
             border-radius: 50%;
             background: #ffffff;
             color: #357ab8;
-            font-size: 22px;
+            font-size: 20px;
             border: 2px solid #357ab8;
             cursor: pointer;
             z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .closeBtn:hover {
+            background: #357ab8;
+            color: #ffffff;
         }
     </style>
 </head>
@@ -208,8 +250,7 @@
     <aside class="drawer" id="drawer"></aside>
 
     <aside class="drawer2" id="drawerRight">
-        <button class="closeBtn" id="closeRightBtn" aria-label="Закрыть">✖</button>
-    <div id="rightContent"></div>
+        <div id="rightContent"></div>
     </aside>
 
     <script>
@@ -447,10 +488,6 @@
             closeRightDrawer();
         }
         }
-        document.getElementById('closeRightBtn').addEventListener('click', () => {
-            closeRightDrawer();
-            document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
-        });
 
         async function highlightSpecies(animalId) {
             if (!familiesData.length) await loadMenu();
@@ -483,22 +520,40 @@
         }
 
         function openAnimalCard(animal, family) {
+            const right = document.getElementById('drawerRight');
             document.getElementById('rightContent').innerHTML = animalCardHtml(animal, family);
-            document.getElementById('drawerRight').classList.add('open');
+            right.classList.add('open');
+
+            const closeBtn = document.getElementById('closeRightBtn');
+            if (closeBtn) {
+                closeBtn.onclick = () => {
+                    closeRightDrawer();
+                    document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+                };
+            }
         }
 
         function animalCardHtml(animal, family) {
-        const desc = animal.description || "";
-        return `
-            <h2>${esc(animal.scientific_name)}</h2>
-            <p><b>Семейство:</b> ${esc(family)}</p>
-            <p><b>Статус:</b> ${esc(animal.status)}</p>
-            ${animal.image_url ? `<img src="${esc(animal.image_url)}" alt="" style="width:100%;border-radius:6px">` : ""}
-            <p>${esc(desc)}</p>
-            <p>
-            <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-            <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
-            </p>`;
+            const desc = animal.description || "";
+            const img = animal.image_url
+                ? `<img class="animal-img" src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">`
+                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">Нет изображения</div>`;
+
+            return `
+                <div class="animal-card">
+                    <button class="closeBtn" id="closeRightBtn" aria-label="Закрыть">✖</button>
+                    ${img}
+                    <div class="animal-info">
+                        <h2>${esc(animal.scientific_name)}</h2>
+                        <p><b>Семейство:</b> ${esc(family)}</p>
+                        <p><b>Статус:</b> ${esc(animal.status)}</p>
+                        <p>${esc(desc)}</p>
+                        <p>
+                            <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
+                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
+                        </p>
+                    </div>
+                </div>`;
         }
 
         function closeRightDrawer() {
