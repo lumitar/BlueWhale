@@ -176,6 +176,22 @@
         .drawer2.open {
             display: block;
         }
+        .drawer2:not(.open) .closeBtn { display:none}
+
+        .closeBtn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #ffffff;
+            color: #357ab8;
+            font-size: 22px;
+            border: 2px solid #357ab8;
+            cursor: pointer;
+            z-index: 10;
+        }
     </style>
 </head>
 <body>
@@ -192,6 +208,7 @@
     <aside class="drawer" id="drawer"></aside>
 
     <aside class="drawer2" id="drawerRight">
+        <button class="closeBtn" id="closeRightBtn" aria-label="Закрыть">✖</button>
     <div id="rightContent"></div>
     </aside>
 
@@ -294,8 +311,6 @@
         function addMarker(position, content, title, html, animalId) {
             const marker = new AdvancedMarkerElement({ map, position, content, title });
             marker.addListener("click", () => {
-                infoWindow.setContent(html);
-                infoWindow.open({ map, anchor: marker });
                 if (animalId != null) highlightSpecies(animalId);
             });
             overlays.push(marker);
@@ -432,6 +447,10 @@
             closeRightDrawer();
         }
         }
+        document.getElementById('closeRightBtn').addEventListener('click', () => {
+            closeRightDrawer();
+            document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+        });
 
         async function highlightSpecies(animalId) {
             if (!familiesData.length) await loadMenu();
