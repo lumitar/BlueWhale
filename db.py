@@ -72,33 +72,58 @@ def family_info(family):
                   "(данные скачаны 21.11.2026)",
     }
 
+def _json_or_none(value):
+    if value is None:
+        return None
+    if isinstance(value, (list, dict)):
+        return value
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _animal_row(r):
+    d = dict(r)
+    for key in ("habitat", "facts", "reasons"):
+        d[key] = _json_or_none(d.get(key))
+    return d
 
 def animals(family=None):
     con = connect()
-    sql = '''SELECT id, scientific_name, status, iucn_url, wikipedia_url,
-                    image_url, description, "group_Name" AS family
-             FROM animals'''
+    sql = '''SELECT a.id, a.scientific_name, a.status, a.iucn_url, a.wikipedia_url,
+                    a.image_url, a.description, a."group_Name" AS family,
+                    a.family_spec,
+                    d.population, d.measures_protect, d.habitat_desc,
+                    d.habitat, d.habitat_url_img, d.facts, d.reasons
+             FROM animals a
+             LEFT JOIN animal_desc d ON d.animal_id = a.id'''
     args = ()
     if family:
-        sql += ' WHERE "group_Name" = ?'
+        sql += ' WHERE a."group_Name" = ?'
         args = (family,)
-    rows = con.execute(sql + " ORDER BY scientific_name", args).fetchall()
+    rows = con.execute(sql + " ORDER BY a.scientific_name", args).fetchall()
     con.close()
-    return [dict(r) for r in rows]
+    return [_animal_row(r) for r in rows]
 
 def animals_grouped():
     con = connect()
     rows = con.execute(
-        '''SELECT id, scientific_name, status, iucn_url, wikipedia_url,
-                  image_url, description, "group_Name" AS family
-           FROM animals
-           ORDER BY "group_Name", scientific_name'''
+        '''SELECT a.id, a.scientific_name, a.status, a.iucn_url, a.wikipedia_url,
+                  a.image_url, a.description, a."group_Name" AS family,
+                  a.family_spec,
+                  d.population, d.measures_protect, d.habitat_desc,
+                  d.habitat, d.habitat_url_img, d.facts, d.reasons
+           FROM animals a
+           LEFT JOIN animal_desc d ON d.animal_id = a.id
+           ORDER BY a."group_Name", a.scientific_name'''
     ).fetchall()
     con.close()
 
     grouped = {}
     for r in rows:
-        grouped.setdefault(r["family"], []).append(dict(r))
+        item = _animal_row(r)
+        grouped.setdefault(item["family"], []).append(item)
     return grouped
 
 
