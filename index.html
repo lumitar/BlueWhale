@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,11 +9,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700&display=swap" rel="stylesheet">
     <style>
+        /*Палитра*/
         :root {
             --bg-color: #4a6a94;
             --text-color: #eef1f4;
-            --text-on-panel: #1a293f;
-            --ma-text: #1a293f;
+            --text-on-panel: #1f2a3a;
+            --ma-text: #1f2a3a;
             --accent-color: #357ab8;
             --accent-hover: #2f6aa3;
             --accent-soft: #4a90e2;
@@ -26,6 +27,7 @@
             --sub-btn-bg: #3a6fb0;
             --sub-btn-bg-hover: #2f5c94;
         }
+        /*Тёмная палитра*/
         body.dark {
             --bg-color: #1a1f2e;
             --text-color: #b8c8d8;
@@ -43,6 +45,7 @@
             --sub-btn-bg: #2a3040;
             --sub-btn-bg-hover: #3a4050;
         }
+        /*База*/
         body {
             margin: 0;
             background-color: var(--bg-color);
@@ -73,6 +76,7 @@
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
 
+        /*Маркер на карте*/
         .dot {
             width: 14px;
             height: 14px;
@@ -81,6 +85,7 @@
             background: var(--c);
         }
 
+        /*Карточка в InfoWindow*/
         .card { max-width: 260px; text-align: left; color: #222; font-family: sans-serif; }
         .card img { width: 100%; border-radius: 6px; }
         .card h3 { margin: 8px 0 2px; }
@@ -88,7 +93,7 @@
         .note { font-size: 0.8rem; color: #666; }
         .note.warn { color: #a33; }
 
-        /*Кнопки выше*/
+        /*Кнопки сверху*/
         .mainBtn {
             position: fixed;
             top: 20px;
@@ -108,6 +113,7 @@
             color: var(--text-color);
         }
 
+        /*Кнопка темы*/
         .themeBtn {
             position: fixed;
             top: 80px;
@@ -185,7 +191,7 @@
         .search-btn .search-ico { display: inline-block; transform: scaleX(-1); font-size: 35px; line-height: 1; position: relative; top: -4px; }
         .search-btn .filter-ico { display: inline-block; font-size: 30px; line-height: 1; position: relative; top: -1px; }
 
-        /*Фильтер*/
+        /*Фильтр*/
         .filter-panel {
             position: relative;
             display: none;
@@ -391,7 +397,7 @@
             .drawer2 { width: 100%; }
         }
 
-        /*ma*/
+        /*More About*/
         #moreAboutSection {
             display: none;
             width: 100%;
@@ -536,46 +542,53 @@
         }
 
         /*Таймлайн*/
-        #timelineSection {
-            display: none;
-            width: 100%;
-            margin: 0;
-            background: var(--panel-bg);
-            padding: 40px 0 60px;
-            box-sizing: border-box;
-            color: var(--ma-text);
-        }
-        #timelineSection.open { display: block; }
-
-        #timelineControls {
+        #timelinePanel {
+            width: 95%;
+            max-width: 1400px;
+            margin: -120px auto 60px;
+            padding: 10px 16px;
+            background: var(--animal-info-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 10px;
             display: flex;
-            flex-direction: column;
-            gap: 14px;
-            margin-bottom: 24px;
+            align-items: center;
+            gap: 12px;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 5;
         }
-        #timelineRange {
-            width: 100%;
+        #timelinePanel .tlBtn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-color);
+            background: var(--accent-soft);
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        #timelinePanel .tlBtn:hover { background: var(--accent-hover); }
+        #timelinePanel .tlBtn.active { background: var(--accent-hover); }
+        #tlSlider {
+            flex: 1;
             accent-color: var(--accent-color);
             cursor: pointer;
         }
-        #timelineInfo {
-            font-size: 24px;
-            color: var(--ma-text);
+        #tlLabel {
+            font-size: 14px;
+            color: var(--text-on-panel);
+            min-width: 48px;
+            text-align: right;
         }
-        #timelineLegend {
-            font-size: 18px;
-            color: var(--ma-text);
-            line-height: 1.8;
-        }
-        #timelineLegend span {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            margin-right: 6px;
-            vertical-align: middle;
+        body.dark #tlLabel { color: var(--text-color); }
+        body.dark #timelinePanel { background: var(--animal-info-bg); }
+
+        @media (max-width: 800px) {
+            #timelinePanel { margin-top: -80px; }
         }
 
+        /*Смена темы*/
         body,
         .mainBtn,
         .themeBtn,
@@ -598,9 +611,9 @@
         .ma-section p,
         .ma-section ul,
         .ma-habitat-text,
-        #timelineSection,
-        #timelineInfo,
-        #timelineLegend {
+        #timelinePanel,
+        #tlLabel,
+        #timelinePanel .tlBtn {
             transition: background-color .35s ease,
                         color .35s ease,
                         border-color .35s ease;
@@ -609,26 +622,33 @@
 </head>
 <body>
     <h1>
-        <img src="/whale-logo.svg" alt="Whale">
-        <span>Endangered Marine Mammal Tracker</span>
+        <img src="/whale-logo.svg" alt="Кит">
+        <span>Трекер краснокнижных морских млекопитающих</span>
     </h1>
 
-    <div id="status">Loading data…</div>
+    <div id="status">Загрузка данных…</div>
     <div id="map"></div>
 
-    <button class="mainBtn" id="mainbutton" aria-label="Open menu">☰</button>
-    <button class="themeBtn" id="themeBtn" title="Toggle theme">☀</button>
+    <div id="timelinePanel">
+        <button class="tlBtn" id="tlPlay" title="Запустить / пауза">▶</button>
+        <button class="tlBtn" id="tlReset" title="Сбросить">↺</button>
+        <input type="range" id="tlSlider" min="0" max="100" value="0" step="0.1">
+        <span id="tlLabel">0%</span>
+    </div>
+
+    <button class="mainBtn" id="mainbutton" aria-label="Открыть меню">☰</button>
+    <button class="themeBtn" id="themeBtn" title="Сменить тему">☀</button>
 
     <aside class="drawer" id="drawer">
         <div class="search-wrap">
             <div class="search-input-wrap">
-                <input type="text" class="search-input" id="searchInput" placeholder="Search species...">
-                <button class="search-clear" id="searchClear" title="Clear">✖</button>
+                <input type="text" class="search-input" id="searchInput" placeholder="Поиск видов...">
+                <button class="search-clear" id="searchClear" title="Очистить">✖</button>
             </div>
-            <button class="search-btn" id="searchBtn" title="Search">
+            <button class="search-btn" id="searchBtn" title="Найти">
                 <span class="search-ico">⌕</span>
             </button>
-            <button class="search-btn" id="filterBtn" title="Filter">
+            <button class="search-btn" id="filterBtn" title="Фильтр">
                 <span class="filter-ico">⚙</span>
             </button>
         </div>
@@ -649,20 +669,6 @@
         </div>
     </section>
 
-    <section id="timelineSection">
-        <div class="ma-inner">
-            <h2 class="ma-title">Timeline</h2>
-        </div>
-        <div class="ma-thick-line"></div>
-        <div class="ma-inner">
-            <div id="timelineControls">
-                <input type="range" id="timelineRange" min="0" max="0" value="0" step="1">
-                <div id="timelineInfo">—</div>
-            </div>
-            <div id="timelineLegend"></div>
-        </div>
-    </section>
-
     <script>
         const COLORS = ["#FFFF00", "#0099FF", "#FF00FF", "#00FF99", "#FF6600", "#FFFFFF"];
         const PARALLEL = 3;
@@ -671,8 +677,15 @@
         let map, infoWindow, AdvancedMarkerElement;
         let overlays = [];
         const animalColors = {};
-        const animalPoints = {};
         let loadToken = 0;
+
+        //Таймлайн
+        let timelinePending = [];
+        let timelineTotal = 0;
+        let timelineIndex = 0;
+        let timelineTimer = null;
+        let timelinePlaying = false;
+        const TIMELINE_STEP_MS = 60;
 
         const statusEl = document.getElementById("status");
 
@@ -705,11 +718,18 @@
             const token = ++loadToken;
             clearMap();
 
+            //Таймлайн
+            timelinePending = [];
+            timelineIndex = 0;
+            timelineTotal = 0;
+            pauseTimeline();
+            updateTimelineUi();
+
             let animals;
             try {
                 animals = await (await fetch(url)).json();
             } catch (e) {
-                statusEl.textContent = "Failed to load species list.";
+                statusEl.textContent = "Не удалось загрузить список видов.";
                 return;
             }
 
@@ -721,7 +741,7 @@
                     if (token !== loadToken) return;
                     const i = next++;
                     const animal = animals[i];
-                    statusEl.textContent = `Querying Movebank: ${done} of ${animals.length}…`;
+                    statusEl.textContent = `Запрашиваю Movebank: готово ${done} из ${animals.length}…`;
 
                     try {
                         const res = await (await fetch("/api/points?animal_id=" + animal.id)).json();
@@ -730,7 +750,6 @@
                         if (res.points && res.points.length) {
                             shown++;
                             drawAnimal(animal, res.points, COLORS[i % COLORS.length], bounds);
-                            map.fitBounds(bounds);
                         }
                     } catch (e) {
                         errors++;
@@ -742,9 +761,9 @@
             if (token !== loadToken) return;
 
             statusEl.textContent = shown === 0
-                ? "No Movebank data available for these species."
-                : `Species shown: ${shown} of ${animals.length}`;
-            if (errors) statusEl.textContent += ` (request errors: ${errors})`;
+                ? "В Movebank нет доступных данных для этих видов."
+                : `Готово к воспроизведению: видов ${shown} из ${animals.length} (нажмите ▶)`;
+            if (errors) statusEl.textContent += ` (ошибок запросов: ${errors})`;
         }
 
         function cardHtml(animal, note) {
@@ -757,7 +776,7 @@
                     ${note}
                     <p>${esc(short)}</p>
                     <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
+                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
                 </div>`;
         }
 
@@ -776,36 +795,123 @@
             return el;
         }
 
+        //Таймлайн: копим шаги вместо отрисовки
         function drawAnimal(animal, points, color, bounds) {
             animalColors[animal.id] = color;
-            animalPoints[animal.id] = points;
 
             const byIndividual = {};
             points.filter(p => p.kind !== "approx")
                   .forEach(p => (byIndividual[p.individual] ??= []).push(p));
 
             Object.entries(byIndividual).forEach(([name, pts]) => {
-                const path = pts.map(p => ({ lat: p.lat, lng: p.lng }));
-                path.forEach(p => bounds.extend(p));
-                overlays.push(new google.maps.Polyline({
-                    path, strokeColor: color, strokeOpacity: 0.8, strokeWeight: 2, map
-                }));
-
-                const last = pts[pts.length - 1];
-                const note = `<div class="note">Individual: ${esc(name)}, last point: ${esc(last.observed_at)}</div>`;
-                addMarker({ lat: last.lat, lng: last.lng }, makeEl("dot", color),
-                            animal.scientific_name, cardHtml(animal, note), animal.id);
+                pts.forEach((p, idx) => {
+                    timelinePending.push({
+                        type: "point",
+                        animal, color, bounds, name, point: p,
+                        isLast: idx === pts.length - 1
+                    });
+                });
             });
 
             points.filter(p => p.kind === "approx").forEach(p => {
-                const position = { lat: p.lat, lng: p.lng };
-                bounds.extend(position);
-                const note = `<div class="note warn">Approximate location: research area
-                    “${esc(p.study_name)}” in Movebank. This study's data is restricted by its owners;
-                    the point shows where researchers work, not the animal's location.</div>`;
-                addMarker(position, makeEl("dot", color),
-                            animal.scientific_name, cardHtml(animal, note), animal.id);
+                timelinePending.push({ type: "approx", animal, color, bounds, point: p });
             });
+
+            timelineTotal = timelinePending.length;
+            updateTimelineUi();
+        }
+
+        //Таймлайн: показать один шаг
+        function showNextTimelineStep() {
+            if (timelineIndex >= timelinePending.length) {
+                pauseTimeline();
+                return;
+            }
+
+            const step = timelinePending[timelineIndex];
+
+            if (step.type === "point") {
+                const { animal, color, bounds, name, point } = step;
+                const position = { lat: point.lat, lng: point.lng };
+                bounds.extend(position);
+
+                const prev = timelineIndex > 0 ? timelinePending[timelineIndex - 1] : null;
+                if (prev && prev.animal === animal && prev.point) {
+                    overlays.push(new google.maps.Polyline({
+                        path: [
+                            { lat: prev.point.lat, lng: prev.point.lng },
+                            { lat: point.lat, lng: point.lng }
+                        ],
+                        strokeColor: color, strokeOpacity: 0.8, strokeWeight: 2, map
+                    }));
+                }
+
+                if (step.isLast) {
+                    const note = `<div class="note">Особь: ${esc(name)}, последняя точка: ${esc(point.observed_at)}</div>`;
+                    addMarker(position, makeEl("dot", color),
+                              animal.scientific_name, cardHtml(animal, note), animal.id);
+                }
+            } else if (step.type === "approx") {
+                const { animal, color, bounds, point } = step;
+                const position = { lat: point.lat, lng: point.lng };
+                bounds.extend(position);
+                const note = `<div class="note warn">Приблизительное положение: район исследования
+                    «${esc(point.study_name)}» в Movebank. Данные закрыты владельцами,
+                    точка показывает место работы учёных, а не животного.</div>`;
+                addMarker(position, makeEl("dot", color),
+                          animal.scientific_name, cardHtml(animal, note), animal.id);
+            }
+
+            timelineIndex++;
+            updateTimelineUi();
+            map.fitBounds(timelinePending[timelineIndex - 1].bounds);
+
+            if (timelineIndex >= timelinePending.length) {
+                pauseTimeline();
+            }
+        }
+
+        //Таймлайн: обновить UI
+        function updateTimelineUi() {
+            const slider = document.getElementById('tlSlider');
+            const label  = document.getElementById('tlLabel');
+            if (!slider || !label) return;
+
+            const total = timelinePending.length || 1;
+            const percent = Math.round((timelineIndex / total) * 100);
+            slider.value = timelineIndex === 0 ? 0 : Math.round((timelineIndex / total) * 1000) / 10;
+            label.textContent = percent + "%";
+        }
+
+        //Таймлайн: запуск
+        function playTimeline() {
+            if (timelinePlaying) return;
+            if (timelineIndex >= timelinePending.length) return;
+            timelinePlaying = true;
+            const btnPlay = document.getElementById('tlPlay');
+            btnPlay.classList.add('active');
+            btnPlay.textContent = "❚❚";
+            timelineTimer = setInterval(showNextTimelineStep, TIMELINE_STEP_MS);
+        }
+
+        //Таймлайн: пауза
+        function pauseTimeline() {
+            timelinePlaying = false;
+            clearInterval(timelineTimer);
+            timelineTimer = null;
+            const btnPlay = document.getElementById('tlPlay');
+            if (btnPlay) { btnPlay.classList.remove('active'); btnPlay.textContent = "▶"; }
+        }
+
+        //Таймлайн: сброс
+        function resetTimeline() {
+            pauseTimeline();
+            clearMap();
+            timelineIndex = 0;
+            updateTimelineUi();
+            if (typeof loadAnimals === "function" && map) {
+                loadAnimals("/api/animals");
+            }
         }
 
         //Меню
@@ -828,11 +934,11 @@
             drawer.innerHTML = `
                 <div class="search-wrap">
                     <div class="search-input-wrap">
-                        <input type="text" class="search-input" id="searchInput" placeholder="Search species...">
-                        <button class="search-clear" id="searchClear" title="Clear">✖</button>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Поиск видов...">
+                        <button class="search-clear" id="searchClear" title="Очистить">✖</button>
                     </div>
-                    <button class="search-btn" id="searchBtn" title="Search"><span class="search-ico">⌕</span></button>
-                    <button class="search-btn" id="filterBtn" title="Filter"><span class="filter-ico">⚙</span></button>
+                    <button class="search-btn" id="searchBtn" title="Найти"><span class="search-ico">⌕</span></button>
+                    <button class="search-btn" id="filterBtn" title="Фильтр"><span class="filter-ico">⚙</span></button>
                 </div>
                 <div class="filter-panel" id="filterPanel"></div>`;
 
@@ -894,12 +1000,13 @@
             });
         }
 
+        //Фильтр
         function renderFilterPanel(panel) {
             panel.innerHTML = "";
 
             const resetBtn = document.createElement('button');
             resetBtn.className = 'filter-reset-btn';
-            resetBtn.title = 'Reset filters';
+            resetBtn.title = 'Сбросить фильтры';
             resetBtn.textContent = '✖';
             resetBtn.onclick = () => {
                 activeFilters = [];
@@ -925,7 +1032,7 @@
 
             const applyBtn = document.createElement('button');
             applyBtn.className = 'filter-apply-btn';
-            applyBtn.textContent = 'Apply';
+            applyBtn.textContent = 'Применить';
             applyBtn.onclick = () => {
                 const checked = [];
                 panel.querySelectorAll('input[type=checkbox]:checked').forEach(cb => checked.push(cb.value));
@@ -936,6 +1043,7 @@
             panel.appendChild(applyBtn);
         }
 
+        //Поиск
         function applyFilterAndSearch(searchEl) {
             const q = (searchEl?.value || '').trim().toLowerCase();
             const filters = activeFilters;
@@ -966,6 +1074,7 @@
             });
         }
 
+        //Меню: загрузка данных
         async function loadMenu() {
             if (!menuPromise) {
                 menuPromise = (async () => {
@@ -986,19 +1095,21 @@
                     } catch (e) {
                         console.error(e);
                         menuPromise = null;
-                        drawer.innerHTML = "<p style='color:#fff'>Error.</p>";
+                        drawer.innerHTML = "<p style='color:#fff'>Ошибка.</p>";
                     }
                 })();
             }
             return menuPromise;
         }
 
+        //Меню: раскрытие семейства
         function toggleMain(btnEl) {
             btnEl.classList.toggle('open');
             const sub = btnEl.nextElementSibling;
             if (sub && sub.classList.contains('sub')) sub.classList.toggle('open');
         }
 
+        //Меню: шторка
         function toggleDrawer() {
             const isOpen = drawer.classList.toggle('open');
             btn.textContent = isOpen ? '✖' : '☰';
@@ -1009,6 +1120,7 @@
             if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
         });
 
+        //Меню: клик по виду
         function selectSub(btnEl) {
             const wasActive = btnEl.classList.contains('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
@@ -1026,6 +1138,7 @@
             }
         }
 
+        //Меню: подсветка вида при клике по маркеру
         async function highlightSpecies(animalId) {
             if (!familiesData.length) await loadMenu();
 
@@ -1055,11 +1168,11 @@
             openAnimalCard(animal, family);
         }
 
-        //Правая щторка
+        //Правая шторка
         const STATUS_NAMES = {
-            CR: "Critically Endangered", EN: "Endangered", VU: "Vulnerable",
-            NT: "Near Threatened", LC: "Least Concern",
-            DD: "Data Deficient", EX: "Extinct", EW: "Extinct in the Wild"
+            CR: "На грани исчезновения", EN: "Исчезающий", VU: "Уязвимый",
+            NT: "Близкий к уязвимому", LC: "Вызывающий наименьшие опасения",
+            DD: "Данных недостаточно", EX: "Исчез", EW: "Исчез в дикой природе"
         };
         function statusWithName(status) {
             const code = String(status || "").trim().toUpperCase();
@@ -1067,6 +1180,7 @@
             return name ? `${esc(status)} (${name})` : esc(status);
         }
 
+        //Правая шторка: открыть
         function openAnimalCard(animal, family) {
             const right = document.getElementById('drawerRight');
             document.getElementById('rightContent').innerHTML = animalCardHtml(animal, family);
@@ -1081,42 +1195,42 @@
             }
 
             renderMoreAbout(animal);
-            renderTimeline(animal);
         }
 
+        //Правая шторка: карточка
         function animalCardHtml(animal, family) {
             const desc = animal.description || "";
             const color = animalColors[animal.id];
             const dot = color ? ` <span class="species-dot" style="--c:${color}"></span>` : "";
             const img = animal.image_url
                 ? `<img class="animal-img" src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">`
-                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">No image</div>`;
+                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">Нет изображения</div>`;
 
             return `
                 <div class="animal-card">
-                    <button class="closeBtn" id="closeRightBtn" aria-label="Close">✖</button>
+                    <button class="closeBtn" id="closeRightBtn" aria-label="Закрыть">✖</button>
                     ${img}
                     <div class="animal-info">
                         <h2>${esc(animal.scientific_name)}${dot}</h2>
-                        <p><b>Family:</b> ${esc(family.family)}</p>
-                        <p><b>Order:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
-                        <p><b>Status:</b> ${statusWithName(animal.status)}</p>
+                        <p><b>Семейство:</b> ${esc(family.family)}</p>
+                        <p><b>Отряд:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
+                        <p><b>Статус:</b> ${statusWithName(animal.status)}</p>
                         <p>${esc(desc)}</p>
                         <p>
                             <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
+                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
                         </p>
                     </div>
                 </div>`;
         }
 
+        //Правая шторка: закрыть
         function closeRightDrawer() {
             document.getElementById('drawerRight').classList.remove('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
-            clearTimeline();
         }
 
-        //ma
+        //More About
         function asList(value) {
             if (value == null) return null;
             if (Array.isArray(value)) return value.filter(Boolean);
@@ -1124,12 +1238,13 @@
                 try {
                     const parsed = JSON.parse(value);
                     if (Array.isArray(parsed)) return parsed.filter(Boolean);
-                } catch {  }
+                } catch { /* не JSON */ }
                 return value.trim() ? [value] : null;
             }
             return [value];
         }
 
+        //More About: список
         function renderListBlock(title, value, { noBullets = false } = {}) {
             const list = asList(value);
             if (!list || list.length === 0) return "";
@@ -1141,6 +1256,7 @@
                 </div>`;
         }
 
+        //More About: рендер
         function renderMoreAbout(animal) {
             const sec = document.getElementById('moreAboutSection');
             const content = document.getElementById('moreAboutContent');
@@ -1180,7 +1296,7 @@
                 <div class="ma-thin-line"></div>
 
                 <div class="ma-section">
-                    <h3>Conservation Measures</h3>
+                    <h3>Measures protect</h3>
                     <p>${animal.measures_protect ? esc(animal.measures_protect) : "—"}</p>
                 </div>
                 <div class="ma-thin-line"></div>
@@ -1203,106 +1319,25 @@
             sec.classList.add('open');
         }
 
-        //Таймлайн
-        let timelineState = null;
-
-        function renderTimeline(animal) {
-            const sec = document.getElementById('timelineSection');
-            const range = document.getElementById('timelineRange');
-            const info = document.getElementById('timelineInfo');
-            const legend = document.getElementById('timelineLegend');
-
-            const points = (animalPoints[animal.id] || [])
-                .filter(p => p.kind !== "approx" && p.observed_at)
-                .sort((a, b) => String(a.observed_at).localeCompare(String(b.observed_at)));
-
-            if (points.length < 2) {
-                sec.classList.remove('open');
-                timelineState = null;
-                return;
-            }
-
-            range.min = 0;
-            range.max = points.length - 1;
-            range.value = points.length - 1;
-
-            const individuals = [...new Set(points.map(p => p.individual))];
-            const indColors = {};
-            individuals.forEach((name, i) => {
-                indColors[name] = COLORS[i % COLORS.length];
-            });
-
-            function drawUpTo(idx) {
-                if (timelineState?.overlays) {
-                    timelineState.overlays.forEach(o => {
-                        if (o.setMap) o.setMap(null);
-                        else if (o.map !== undefined) o.map = null;
-                    });
-                }
-
-                const view = points.slice(0, idx + 1);
-                const byInd = {};
-                view.forEach(p => (byInd[p.individual] ??= []).push(p));
-
-                const newOverlays = [];
-                Object.entries(byInd).forEach(([name, pts]) => {
-                    const path = pts.map(p => ({ lat: p.lat, lng: p.lng }));
-                    newOverlays.push(new google.maps.Polyline({
-                        path,
-                        strokeColor: indColors[name],
-                        strokeOpacity: 0.9,
-                        strokeWeight: 3,
-                        map
-                    }));
-
-                    const last = pts[pts.length - 1];
-                    newOverlays.push(new AdvancedMarkerElement({
-                        map,
-                        position: { lat: last.lat, lng: last.lng },
-                        title: `${name} — ${last.observed_at}`,
-                        content: makeEl("dot", indColors[name])
-                    }));
-                });
-
-                timelineState.overlays = newOverlays;
-
-                const cur = view[view.length - 1];
-                info.textContent = `${cur.observed_at || "—"} · Individual: ${cur.individual || "—"} · ` +
-                                   `Points: ${view.length} of ${points.length}`;
-            }
-
-            legend.innerHTML = individuals.map(name =>
-                `<div><span style="background:${indColors[name]}"></span>${esc(name)}</div>`
-            ).join("");
-
-            timelineState = { animal, points, overlays: [] };
-
-            range.oninput = () => drawUpTo(parseInt(range.value, 10));
-
-            const bounds = new google.maps.LatLngBounds();
-            points.forEach(p => bounds.extend({ lat: p.lat, lng: p.lng }));
-            map.fitBounds(bounds);
-
-            drawUpTo(points.length - 1);
-            sec.classList.add('open');
-        }
-
-        function clearTimeline() {
-            if (timelineState?.overlays) {
-                timelineState.overlays.forEach(o => {
-                    if (o.setMap) o.setMap(null);
-                    else if (o.map !== undefined) o.map = null;
-                });
-            }
-            timelineState = null;
-            document.getElementById('timelineSection')?.classList.remove('open');
-        }
-
         //Тема
         const themeBtn = document.getElementById('themeBtn');
         themeBtn.addEventListener('click', () => {
             const isDark = document.body.classList.toggle('dark');
             themeBtn.textContent = isDark ? '☽' : '☀';
+        });
+
+        //Таймлайн: обработчики
+        document.getElementById('tlPlay').addEventListener('click', () => {
+            if (timelinePlaying) pauseTimeline();
+            else playTimeline();
+        });
+        document.getElementById('tlReset').addEventListener('click', resetTimeline);
+        document.getElementById('tlSlider').addEventListener('input', (e) => {
+            const target = Math.floor((+e.target.value / 100) * timelinePending.length);
+            pauseTimeline();
+            clearMap();
+            timelineIndex = 0;
+            while (timelineIndex < target) showNextTimelineStep();
         });
 
         loadMenu();
