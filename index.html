@@ -430,6 +430,7 @@
         let map, infoWindow, AdvancedMarkerElement;
         let overlays = [];
         const animalColors = {};
+        const animalOverlays = {};
         let loadToken = 0;
 
         const statusEl = document.getElementById("status");
@@ -519,12 +520,19 @@
                 </div>`;
         }
 
-        function addMarker(position, content, title, html, animalId) {
+        function makeMarker(position, content, title, html, animalId) {
             const marker = new AdvancedMarkerElement({ map, position, content, title });
             marker.addListener("click", () => {
                 if (animalId != null) highlightSpecies(animalId);
             });
-            overlays.push(marker);
+            return marker;
+        }
+
+
+        function addMarker(position, content, title, html, animalId) {
+            const m = makeMarker(position, content, title, html, animalId);
+            overlays.push(m);
+            return m;
         }
 
         function makeEl(className, color) {
@@ -536,34 +544,44 @@
 
         function drawAnimal(animal, points, color, bounds) {
             animalColors[animal.id] = color;
+            animalOverlays[animal.id] = animalOverlays[animal.id] || [];
+
             const byIndividual = {};
             points.filter(p => p.kind !== "approx")
-                  .forEach(p => (byIndividual[p.individual] ??= []).push(p));
+                .forEach(p => (byIndividual[p.individual] ??= []).push(p));
 
             Object.entries(byIndividual).forEach(([name, pts]) => {
                 const path = pts.map(p => ({ lat: p.lat, lng: p.lng }));
                 path.forEach(p => bounds.extend(p));
-                overlays.push(new google.maps.Polyline({
+
+                const line = new google.maps.Polyline({
                     path, strokeColor: color, strokeOpacity: 0.8, strokeWeight: 2, map
-                }));
+                });
+                overlays.push(line);
+                animalOverlays[animal.id].push(line);
 
                 const last = pts[pts.length - 1];
                 const note = `<div class="note">Individual: ${esc(name)}, last point: ${esc(last.observed_at)}</div>`;
-                addMarker({ lat: last.lat, lng: last.lng }, makeEl("dot", color),
-                            animal.scientific_name, cardHtml(animal, note), animal.id);
+
+                const marker = makeMarker({ lat: last.lat, lng: last.lng },
+                                        makeEl("dot", color), animal.scientific_name,
+                                        cardHtml(animal, note), animal.id);
+                overlays.push(marker);
+                animalOverlays[animal.id].push(marker);
             });
 
             points.filter(p => p.kind === "approx").forEach(p => {
                 const position = { lat: p.lat, lng: p.lng };
                 bounds.extend(position);
-                const note = `<div class="note warn">Approximate location: study area
-                    «${esc(p.study_name)}» in Movebank. The data for this study are confidential; 
-                    the dot indicates the scientists’ location, not the animal’s location.</div>`;
-                addMarker(position, makeEl("dot", color),
-                            animal.scientific_name, cardHtml(animal, note), animal.id);
+                const note = `<div class="note warn">Approximate location: ...</div>`;
+
+                const marker = makeMarker(position, makeEl("dot", color),
+                                        animal.scientific_name,
+                                        cardHtml(animal, note), animal.id);
+                overlays.push(marker);
+                animalOverlays[animal.id].push(marker);
             });
         }
-
 
         /*Часть Афы -----------------------------------------*/
         const btn = document.getElementById('mainbutton');
@@ -654,20 +672,21 @@
 
         //Вторая шторка
         function selectSub(btnEl) {
-        const wasActive = btnEl.classList.contains('open');
-        document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+            const wasActive = btnEl.classList.contains('open');
+            document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
 
-        if (!wasActive) {
-            btnEl.classList.add('open');
-            const fIdx = +btnEl.dataset.familyIndex;
-            const aIdx = +btnEl.dataset.animalIndex;
-            const family = familiesData[fIdx];
-            const animal = family.animals[aIdx];
-            
-            openAnimalCard(animal, family.family);
-        } else {
-            closeRightDrawer();
-        }
+            if (!wasActive) {
+                btnEl.classList.add('open');
+                const fIdx = +btnEl.dataset.familyIndex;
+                const aIdx = +btnEl.dataset.animalIndex;
+                const family = familiesData[fIdx];
+                const animal = family.animals[aIdx];
+
+                openAnimalCard(animal, family.family);
+                showOnlyAnimal(animal.id);
+            } else {
+                closeRightDrawer();
+            }
         }
 
         async function highlightSpecies(animalId) {
@@ -699,6 +718,28 @@
             const animal = family.animals[aIdx];
             openAnimalCard(animal, family.family);
         }
+
+        function showOnlyAnimal(animalId) {
+            infoWindow.close();
+            overlays.forEach(o => {
+                if (o.setMap) o.setMap(null);
+                else o.map = null;
+            });
+
+            const list = animalOverlays[animalId] || [];
+            list.forEach(o => {
+                if (o.setMap) o.setMap(map);
+                else o.map = map;
+            });
+        }
+
+        function showAllAnimals() {
+            overlays.forEach(o => {
+                if (o.setMap) o.setMap(map);
+                else o.map = map;
+            });
+        }
+
 
         function openAnimalCard(animal, family) {
             const right = document.getElementById('drawerRight');
@@ -768,6 +809,7 @@
             document.getElementById('drawerRight').classList.remove('open');
             document.getElementById('moreAboutSection').classList.remove('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+            showAllAnimals();
         }
         function renderMoreAbout(animal) {
             const sec = document.getElementById('moreAboutSection');
