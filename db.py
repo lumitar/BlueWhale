@@ -89,6 +89,23 @@ def _animal_row(r):
         d[key] = _json_or_none(d.get(key))
     return d
 
+def _json_or_none(value):
+    if value is None:
+        return None
+    if isinstance(value, (list, dict)):
+        return value
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _animal_row(r):
+    d = dict(r)
+    for key in ("habitat", "facts", "reasons"):
+        d[key] = _json_or_none(d.get(key))
+    return d
+
 def animals(family=None):
     con = connect()
     sql = '''SELECT a.id, a.scientific_name, a.status, a.iucn_url, a.wikipedia_url,
