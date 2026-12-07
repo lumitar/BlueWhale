@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,7 @@
             --bg-color: #4a6a94;
             --text-color: #eef1f4;
             --text-on-panel: #1f2a3a;
+            --ma-text: #1f2a3a;
             --accent-color: #357ab8;
             --accent-hover: #2f6aa3;
             --accent-soft: #4a90e2;
@@ -29,6 +30,7 @@
             --bg-color: #1a1f2e;
             --text-color: #b8c8d8;
             --text-on-panel: #b8c8d8;
+            --ma-text: #b8c8d8;
             --accent-color: #3a6a9a;
             --accent-hover: #4a7aaa;
             --accent-soft: #3a6a9a;
@@ -397,7 +399,7 @@
             background: var(--panel-bg);
             padding: 40px 0 60px;
             box-sizing: border-box;
-            color: var(--text-color);
+            color: var(--ma-text);
         }
         #moreAboutSection.open { display: block; }
 
@@ -440,7 +442,7 @@
             margin: 0;
             font-size: 30px;
             line-height: 1.6;
-            color: var(--text-color);
+            color: var(--ma-text);
         }
         .ma-section ul {
             margin: 0;
@@ -448,9 +450,14 @@
             list-style: disc;
             font-size: 30px;
             line-height: 1.6;
-            color: var(--text-color);
+            color: var(--ma-text);
         }
         .ma-section ul li { margin-bottom: 6px; }
+
+        .ma-section ul.no-bullets {
+            list-style: none;
+            padding-left: 0;
+        }
 
         .ma-section.ma-population p {
             font-size: 48px;
@@ -475,16 +482,19 @@
             flex: 1;
             font-size: 30px;
             line-height: 1.6;
-            color: var(--text-color);
+            color: var(--ma-text);
         }
-        .ma-habitat-text .habitat-desc { margin-bottom: 12px; }
+        .ma-habitat-text .habitat-desc {
+            margin-bottom: 12px;
+            color: var(--ma-text);
+        }
         .ma-habitat-text .habitat-list {
             margin: 0;
             padding-left: 28px;
             list-style: disc;
             font-size: 30px;
             line-height: 1.6;
-            color: var(--text-color);
+            color: var(--ma-text);
         }
         .ma-habitat-text .habitat-list li { margin-bottom: 6px; }
 
@@ -1057,13 +1067,14 @@
             return [value];
         }
 
-        function renderListBlock(title, value) {
+        function renderListBlock(title, value, { noBullets = false } = {}) {
             const list = asList(value);
             if (!list || list.length === 0) return "";
+            const cls = noBullets ? ' class="no-bullets"' : '';
             return `
                 <div class="ma-section">
                     <h3>${title}</h3>
-                    <ul>${list.map(item => `<li>${esc(item)}</li>`).join("")}</ul>
+                    <ul${cls}>${list.map(item => `<li>${esc(item)}</li>`).join("")}</ul>
                 </div>`;
         }
 
@@ -1095,7 +1106,7 @@
                 : "";
 
             const reasonsBlock = renderListBlock("Reasons", animal.reasons);
-            const factsBlock   = renderListBlock("Interesting Facts", animal.facts);
+            const factsBlock   = renderListBlock("Interesting Facts", animal.facts, { noBullets: true });
             const betweenLines = (reasonsBlock && factsBlock) ? '<div class="ma-thin-line"></div>' : '';
 
             content.innerHTML = `
