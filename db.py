@@ -92,7 +92,7 @@ def family_info(family):
         "actions_assessed": r["actions_assessed"],
         "actions": json.loads(r["actions_json"]),
         "source": "IUCN Red List of Threatened Species, https://www.iucnredlist.org "
-                  "(данные скачаны 21.11.2026)",
+                  "(The data has been downloaded. 21.11.2026)",
     }
 
 
@@ -174,7 +174,7 @@ def _refresh_cache(con, animal_id, taxon, client):
                 [(animal_id, t["study_id"], t["study_name"], t["individual"],
                   t["lat"], t["lng"], t["observed_at"], t["kind"]) for t in tracks])
         if failed:
-            return f"не удалось получить данные из {failed} исследований"
+            return f"It was not possible to obtain data from the {failed} studies."
         con.execute("""INSERT INTO fetch_log (animal_id, fetched_at) VALUES (?, ?)
                        ON CONFLICT(animal_id) DO UPDATE SET fetched_at = excluded.fetched_at""",
                     (animal_id, datetime.now(timezone.utc).isoformat()))
@@ -231,12 +231,6 @@ def _to_json(value):
 
 
 def backfill_animal_data():
-    """Заполняет animals.family_spec и animal_desc один раз.
-
-    При повторных вызовах сразу выходит — флаг хранится в таблице meta.
-    Чтобы перезалить данные, удали строку с ключом 'animal_backfill_done'
-    из таблицы meta (или вызови reset_backfill_flag()).
-    """
     con = connect()
 
     done = con.execute(
@@ -250,7 +244,7 @@ def backfill_animal_data():
     if len(ids) != len(FAMILY_SPEC):
         con.close()
         raise RuntimeError(
-            f"Количество животных ({len(ids)}) не совпадает с FAMILY_SPEC ({len(FAMILY_SPEC)})"
+            f"Number of animals ({len(ids)}) does not match FAMILY_SPEC ({len(FAMILY_SPEC)})"
         )
     with con:
         for i, animal_id in enumerate(ids):
@@ -296,7 +290,6 @@ def backfill_animal_data():
 
 
 def reset_backfill_flag():
-    """Сбрасывает флаг — при следующем запуске backfill выполнится снова."""
     con = connect()
     with con:
         con.execute("DELETE FROM meta WHERE key = 'animal_backfill_done'")

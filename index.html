@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,8 +12,8 @@
         :root {
             --bg-color: #4a6a94;
             --text-color: #eef1f4;
-            --text-on-panel: #1f2a3a;
-            --ma-text: #1f2a3a;
+            --text-on-panel: #1a293f;
+            --ma-text: #1a293f;
             --accent-color: #357ab8;
             --accent-hover: #2f6aa3;
             --accent-soft: #4a90e2;
@@ -88,7 +88,7 @@
         .note { font-size: 0.8rem; color: #666; }
         .note.warn { color: #a33; }
 
-        /*Кнопки сверху*/
+        /*Кнопки выше*/
         .mainBtn {
             position: fixed;
             top: 20px;
@@ -185,7 +185,7 @@
         .search-btn .search-ico { display: inline-block; transform: scaleX(-1); font-size: 35px; line-height: 1; position: relative; top: -4px; }
         .search-btn .filter-ico { display: inline-block; font-size: 30px; line-height: 1; position: relative; top: -1px; }
 
-        /*Фильтр*/
+        /*Фильтер*/
         .filter-panel {
             position: relative;
             display: none;
@@ -226,7 +226,7 @@
             margin-bottom: 6px;
             padding: 0;
             font-size: 16px;
-            color: var(--text-color);
+            color: var(--text-on-panel);
             cursor: pointer;
             text-align: left;
             background: transparent;
@@ -535,6 +535,47 @@
             box-shadow: 0 0 0 1px var(--accent-color);
         }
 
+        /*Таймлайн*/
+        #timelineSection {
+            display: none;
+            width: 100%;
+            margin: 0;
+            background: var(--panel-bg);
+            padding: 40px 0 60px;
+            box-sizing: border-box;
+            color: var(--ma-text);
+        }
+        #timelineSection.open { display: block; }
+
+        #timelineControls {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        #timelineRange {
+            width: 100%;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+        #timelineInfo {
+            font-size: 24px;
+            color: var(--ma-text);
+        }
+        #timelineLegend {
+            font-size: 18px;
+            color: var(--ma-text);
+            line-height: 1.8;
+        }
+        #timelineLegend span {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
         body,
         .mainBtn,
         .themeBtn,
@@ -556,7 +597,10 @@
         .ma-thin-line,
         .ma-section p,
         .ma-section ul,
-        .ma-habitat-text {
+        .ma-habitat-text,
+        #timelineSection,
+        #timelineInfo,
+        #timelineLegend {
             transition: background-color .35s ease,
                         color .35s ease,
                         border-color .35s ease;
@@ -565,26 +609,26 @@
 </head>
 <body>
     <h1>
-        <img src="/whale-logo.svg" alt="Кит">
-        <span>Трекер краснокнижных морских млекопитающих</span>
+        <img src="/whale-logo.svg" alt="Whale">
+        <span>Endangered Marine Mammal Tracker</span>
     </h1>
 
-    <div id="status">Загрузка данных…</div>
+    <div id="status">Loading data…</div>
     <div id="map"></div>
 
-    <button class="mainBtn" id="mainbutton" aria-label="Открыть меню">☰</button>
-    <button class="themeBtn" id="themeBtn" title="Сменить тему">☀</button>
+    <button class="mainBtn" id="mainbutton" aria-label="Open menu">☰</button>
+    <button class="themeBtn" id="themeBtn" title="Toggle theme">☀</button>
 
     <aside class="drawer" id="drawer">
         <div class="search-wrap">
             <div class="search-input-wrap">
-                <input type="text" class="search-input" id="searchInput" placeholder="Поиск видов...">
-                <button class="search-clear" id="searchClear" title="Очистить">✖</button>
+                <input type="text" class="search-input" id="searchInput" placeholder="Search species...">
+                <button class="search-clear" id="searchClear" title="Clear">✖</button>
             </div>
-            <button class="search-btn" id="searchBtn" title="Найти">
+            <button class="search-btn" id="searchBtn" title="Search">
                 <span class="search-ico">⌕</span>
             </button>
-            <button class="search-btn" id="filterBtn" title="Фильтр">
+            <button class="search-btn" id="filterBtn" title="Filter">
                 <span class="filter-ico">⚙</span>
             </button>
         </div>
@@ -605,6 +649,20 @@
         </div>
     </section>
 
+    <section id="timelineSection">
+        <div class="ma-inner">
+            <h2 class="ma-title">Timeline</h2>
+        </div>
+        <div class="ma-thick-line"></div>
+        <div class="ma-inner">
+            <div id="timelineControls">
+                <input type="range" id="timelineRange" min="0" max="0" value="0" step="1">
+                <div id="timelineInfo">—</div>
+            </div>
+            <div id="timelineLegend"></div>
+        </div>
+    </section>
+
     <script>
         const COLORS = ["#FFFF00", "#0099FF", "#FF00FF", "#00FF99", "#FF6600", "#FFFFFF"];
         const PARALLEL = 3;
@@ -613,6 +671,7 @@
         let map, infoWindow, AdvancedMarkerElement;
         let overlays = [];
         const animalColors = {};
+        const animalPoints = {};
         let loadToken = 0;
 
         const statusEl = document.getElementById("status");
@@ -650,7 +709,7 @@
             try {
                 animals = await (await fetch(url)).json();
             } catch (e) {
-                statusEl.textContent = "Не удалось загрузить список видов.";
+                statusEl.textContent = "Failed to load species list.";
                 return;
             }
 
@@ -662,7 +721,7 @@
                     if (token !== loadToken) return;
                     const i = next++;
                     const animal = animals[i];
-                    statusEl.textContent = `Запрашиваю Movebank: готово ${done} из ${animals.length}…`;
+                    statusEl.textContent = `Querying Movebank: ${done} of ${animals.length}…`;
 
                     try {
                         const res = await (await fetch("/api/points?animal_id=" + animal.id)).json();
@@ -683,9 +742,9 @@
             if (token !== loadToken) return;
 
             statusEl.textContent = shown === 0
-                ? "В Movebank нет доступных данных для этих видов."
-                : `Показано видов: ${shown} из ${animals.length}`;
-            if (errors) statusEl.textContent += ` (ошибок запросов: ${errors})`;
+                ? "No Movebank data available for these species."
+                : `Species shown: ${shown} of ${animals.length}`;
+            if (errors) statusEl.textContent += ` (request errors: ${errors})`;
         }
 
         function cardHtml(animal, note) {
@@ -698,7 +757,7 @@
                     ${note}
                     <p>${esc(short)}</p>
                     <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
+                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
                 </div>`;
         }
 
@@ -719,6 +778,8 @@
 
         function drawAnimal(animal, points, color, bounds) {
             animalColors[animal.id] = color;
+            animalPoints[animal.id] = points;
+
             const byIndividual = {};
             points.filter(p => p.kind !== "approx")
                   .forEach(p => (byIndividual[p.individual] ??= []).push(p));
@@ -731,7 +792,7 @@
                 }));
 
                 const last = pts[pts.length - 1];
-                const note = `<div class="note">Особь: ${esc(name)}, последняя точка: ${esc(last.observed_at)}</div>`;
+                const note = `<div class="note">Individual: ${esc(name)}, last point: ${esc(last.observed_at)}</div>`;
                 addMarker({ lat: last.lat, lng: last.lng }, makeEl("dot", color),
                             animal.scientific_name, cardHtml(animal, note), animal.id);
             });
@@ -739,9 +800,9 @@
             points.filter(p => p.kind === "approx").forEach(p => {
                 const position = { lat: p.lat, lng: p.lng };
                 bounds.extend(position);
-                const note = `<div class="note warn">Приблизительное положение: район исследования
-                    «${esc(p.study_name)}» в Movebank. Данные этого исследования закрыты владельцами,
-                    точка показывает место работы учёных, а не местоположение животного.</div>`;
+                const note = `<div class="note warn">Approximate location: research area
+                    “${esc(p.study_name)}” in Movebank. This study's data is restricted by its owners;
+                    the point shows where researchers work, not the animal's location.</div>`;
                 addMarker(position, makeEl("dot", color),
                             animal.scientific_name, cardHtml(animal, note), animal.id);
             });
@@ -767,11 +828,11 @@
             drawer.innerHTML = `
                 <div class="search-wrap">
                     <div class="search-input-wrap">
-                        <input type="text" class="search-input" id="searchInput" placeholder="Поиск видов...">
-                        <button class="search-clear" id="searchClear" title="Очистить">✖</button>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Search species...">
+                        <button class="search-clear" id="searchClear" title="Clear">✖</button>
                     </div>
-                    <button class="search-btn" id="searchBtn" title="Найти"><span class="search-ico">⌕</span></button>
-                    <button class="search-btn" id="filterBtn" title="Фильтр"><span class="filter-ico">⚙</span></button>
+                    <button class="search-btn" id="searchBtn" title="Search"><span class="search-ico">⌕</span></button>
+                    <button class="search-btn" id="filterBtn" title="Filter"><span class="filter-ico">⚙</span></button>
                 </div>
                 <div class="filter-panel" id="filterPanel"></div>`;
 
@@ -838,7 +899,7 @@
 
             const resetBtn = document.createElement('button');
             resetBtn.className = 'filter-reset-btn';
-            resetBtn.title = 'Сбросить фильтры';
+            resetBtn.title = 'Reset filters';
             resetBtn.textContent = '✖';
             resetBtn.onclick = () => {
                 activeFilters = [];
@@ -864,7 +925,7 @@
 
             const applyBtn = document.createElement('button');
             applyBtn.className = 'filter-apply-btn';
-            applyBtn.textContent = 'Применить';
+            applyBtn.textContent = 'Apply';
             applyBtn.onclick = () => {
                 const checked = [];
                 panel.querySelectorAll('input[type=checkbox]:checked').forEach(cb => checked.push(cb.value));
@@ -925,7 +986,7 @@
                     } catch (e) {
                         console.error(e);
                         menuPromise = null;
-                        drawer.innerHTML = "<p style='color:#fff'>Ошибка.</p>";
+                        drawer.innerHTML = "<p style='color:#fff'>Error.</p>";
                     }
                 })();
             }
@@ -994,11 +1055,11 @@
             openAnimalCard(animal, family);
         }
 
-        //Правая шторка
+        //Правая щторка
         const STATUS_NAMES = {
-            CR: "На грани исчезновения", EN: "Исчезающий", VU: "Уязвимый",
-            NT: "Близкий к уязвимому", LC: "Вызывающий наименьшие опасения",
-            DD: "Данных недостаточно", EX: "Исчез", EW: "Исчез в дикой природе"
+            CR: "Critically Endangered", EN: "Endangered", VU: "Vulnerable",
+            NT: "Near Threatened", LC: "Least Concern",
+            DD: "Data Deficient", EX: "Extinct", EW: "Extinct in the Wild"
         };
         function statusWithName(status) {
             const code = String(status || "").trim().toUpperCase();
@@ -1020,6 +1081,7 @@
             }
 
             renderMoreAbout(animal);
+            renderTimeline(animal);
         }
 
         function animalCardHtml(animal, family) {
@@ -1028,21 +1090,21 @@
             const dot = color ? ` <span class="species-dot" style="--c:${color}"></span>` : "";
             const img = animal.image_url
                 ? `<img class="animal-img" src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">`
-                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">Нет изображения</div>`;
+                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">No image</div>`;
 
             return `
                 <div class="animal-card">
-                    <button class="closeBtn" id="closeRightBtn" aria-label="Закрыть">✖</button>
+                    <button class="closeBtn" id="closeRightBtn" aria-label="Close">✖</button>
                     ${img}
                     <div class="animal-info">
                         <h2>${esc(animal.scientific_name)}${dot}</h2>
-                        <p><b>Семейство:</b> ${esc(family.family)}</p>
-                        <p><b>Отряд:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
-                        <p><b>Статус:</b> ${statusWithName(animal.status)}</p>
+                        <p><b>Family:</b> ${esc(family.family)}</p>
+                        <p><b>Order:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
+                        <p><b>Status:</b> ${statusWithName(animal.status)}</p>
                         <p>${esc(desc)}</p>
                         <p>
                             <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
+                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
                         </p>
                     </div>
                 </div>`;
@@ -1051,6 +1113,7 @@
         function closeRightDrawer() {
             document.getElementById('drawerRight').classList.remove('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+            clearTimeline();
         }
 
         //ma
@@ -1117,7 +1180,7 @@
                 <div class="ma-thin-line"></div>
 
                 <div class="ma-section">
-                    <h3>Measures protect</h3>
+                    <h3>Conservation Measures</h3>
                     <p>${animal.measures_protect ? esc(animal.measures_protect) : "—"}</p>
                 </div>
                 <div class="ma-thin-line"></div>
@@ -1138,6 +1201,101 @@
                 ${factsBlock}
             `;
             sec.classList.add('open');
+        }
+
+        //Таймлайн
+        let timelineState = null;
+
+        function renderTimeline(animal) {
+            const sec = document.getElementById('timelineSection');
+            const range = document.getElementById('timelineRange');
+            const info = document.getElementById('timelineInfo');
+            const legend = document.getElementById('timelineLegend');
+
+            const points = (animalPoints[animal.id] || [])
+                .filter(p => p.kind !== "approx" && p.observed_at)
+                .sort((a, b) => String(a.observed_at).localeCompare(String(b.observed_at)));
+
+            if (points.length < 2) {
+                sec.classList.remove('open');
+                timelineState = null;
+                return;
+            }
+
+            range.min = 0;
+            range.max = points.length - 1;
+            range.value = points.length - 1;
+
+            const individuals = [...new Set(points.map(p => p.individual))];
+            const indColors = {};
+            individuals.forEach((name, i) => {
+                indColors[name] = COLORS[i % COLORS.length];
+            });
+
+            function drawUpTo(idx) {
+                if (timelineState?.overlays) {
+                    timelineState.overlays.forEach(o => {
+                        if (o.setMap) o.setMap(null);
+                        else if (o.map !== undefined) o.map = null;
+                    });
+                }
+
+                const view = points.slice(0, idx + 1);
+                const byInd = {};
+                view.forEach(p => (byInd[p.individual] ??= []).push(p));
+
+                const newOverlays = [];
+                Object.entries(byInd).forEach(([name, pts]) => {
+                    const path = pts.map(p => ({ lat: p.lat, lng: p.lng }));
+                    newOverlays.push(new google.maps.Polyline({
+                        path,
+                        strokeColor: indColors[name],
+                        strokeOpacity: 0.9,
+                        strokeWeight: 3,
+                        map
+                    }));
+
+                    const last = pts[pts.length - 1];
+                    newOverlays.push(new AdvancedMarkerElement({
+                        map,
+                        position: { lat: last.lat, lng: last.lng },
+                        title: `${name} — ${last.observed_at}`,
+                        content: makeEl("dot", indColors[name])
+                    }));
+                });
+
+                timelineState.overlays = newOverlays;
+
+                const cur = view[view.length - 1];
+                info.textContent = `${cur.observed_at || "—"} · Individual: ${cur.individual || "—"} · ` +
+                                   `Points: ${view.length} of ${points.length}`;
+            }
+
+            legend.innerHTML = individuals.map(name =>
+                `<div><span style="background:${indColors[name]}"></span>${esc(name)}</div>`
+            ).join("");
+
+            timelineState = { animal, points, overlays: [] };
+
+            range.oninput = () => drawUpTo(parseInt(range.value, 10));
+
+            const bounds = new google.maps.LatLngBounds();
+            points.forEach(p => bounds.extend({ lat: p.lat, lng: p.lng }));
+            map.fitBounds(bounds);
+
+            drawUpTo(points.length - 1);
+            sec.classList.add('open');
+        }
+
+        function clearTimeline() {
+            if (timelineState?.overlays) {
+                timelineState.overlays.forEach(o => {
+                    if (o.setMap) o.setMap(null);
+                    else if (o.map !== undefined) o.map = null;
+                });
+            }
+            timelineState = null;
+            document.getElementById('timelineSection')?.classList.remove('open');
         }
 
         //Тема
