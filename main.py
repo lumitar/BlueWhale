@@ -89,6 +89,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     db.init_db()
+    db.backfill_animal_data()
     if not os.getenv("GOOGLE_MAPS_KEY"):
         print("Внимание: в .env не задан GOOGLE_MAPS_KEY, карта не загрузится")
     print(f"Сервер запущен: http://localhost:{PORT}")
