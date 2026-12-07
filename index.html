@@ -12,18 +12,34 @@
         :root {
             --bg-color: #4a6a94;
             --text-color: #eef1f4;
+            --text-on-panel: #1f2a3a;
             --accent-color: #357ab8;
+            --accent-hover: #2f6aa3;
+            --accent-soft: #4a90e2;
             --panel-bg: #eef4fb;
-            --animal-info-bg: #f5f8ff;
+            --animal-info-bg: #ffffff;
             --drawer-bg-img: url('whales.png');
+            --btn-bg: #4a90e2;
+            --btn-bg-hover: #357ab8;
+            --btn-text: #ffffff;
+            --sub-btn-bg: #3a6fb0;
+            --sub-btn-bg-hover: #2f5c94;
         }
         body.dark {
             --bg-color: #1a1f2e;
             --text-color: #b8c8d8;
+            --text-on-panel: #b8c8d8;
             --accent-color: #3a6a9a;
+            --accent-hover: #4a7aaa;
+            --accent-soft: #3a6a9a;
             --panel-bg: #232838;
             --animal-info-bg: #2a3040;
             --drawer-bg-img: url('zaglushka.png');
+            --btn-bg: #2a3040;
+            --btn-bg-hover: #3a4050;
+            --btn-text: #b8c8d8;
+            --sub-btn-bg: #2a3040;
+            --sub-btn-bg-hover: #3a4050;
         }
         body {
             margin: 0;
@@ -80,15 +96,14 @@
             height: 50px;
             border-radius: 50%;
             background: #ffffff;
-            color: #357ab8;
+            color: var(--accent-color);
             font-size: 22px;
-            border: 2px solid #357ab8;
+            border: 2px solid var(--accent-color);
             cursor: pointer;
         }
         body.dark .mainBtn {
-            background: #2a3040;
-            color: #b8c8d8;
-            border-color: #3a6a9a;
+            background: var(--animal-info-bg);
+            color: var(--text-color);
         }
 
         .themeBtn {
@@ -100,9 +115,9 @@
             height: 54px;
             border-radius: 50%;
             background: #fff;
-            color: #357ab8;
+            color: var(--accent-color);
             font-size: 30px;
-            border: 2px solid #357ab8;
+            border: 2px solid var(--accent-color);
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -111,8 +126,8 @@
             line-height: 1;
         }
         .themeBtn:hover { background: #f0f6ff; }
-        body.dark .themeBtn { background: #2a3040; color: #b8c8d8; border-color: #3a6a9a; }
-        body.dark .themeBtn:hover { background: #3a4050; }
+        body.dark .themeBtn { background: var(--animal-info-bg); color: var(--text-color); }
+        body.dark .themeBtn:hover { background: var(--btn-bg-hover); }
 
         /*Поиск*/
         .search-wrap { display: flex; gap: 6px; margin-bottom: 10px; }
@@ -128,7 +143,10 @@
             background: #fff;
             color: #222;
         }
-        body.dark .search-input { background: #2a3040; color: #b8c8d8; border-color: #3a6a9a; }
+        body.dark .search-input {
+            background: var(--animal-info-bg);
+            color: var(--text-color);
+        }
         .search-clear {
             position: absolute;
             right: 8px;
@@ -146,38 +164,38 @@
             justify-content: center;
             padding: 0;
         }
-        body.dark .search-clear { color: #b8c8d8; }
+        body.dark .search-clear { color: var(--text-color); }
         .search-clear.visible { display: flex; }
         .search-btn {
             width: 44px;
             height: 44px;
             border: 2px solid var(--accent-color);
             border-radius: 6px;
-            background: #4a90e2;
+            background: var(--accent-soft);
             color: #fff;
             font-size: 20px;
             cursor: pointer;
             flex-shrink: 0;
         }
-        .search-btn:hover { background: #357ab8; }
-        body.dark .search-btn { background: #2a3040; border-color: #3a6a9a; color: #b8c8d8; }
-        body.dark .search-btn:hover { background: #3a4050; }
+        .search-btn:hover { background: var(--accent-hover); }
+        body.dark .search-btn { background: var(--btn-bg); color: var(--text-color); }
+        body.dark .search-btn:hover { background: var(--btn-bg-hover); }
         .search-btn .search-ico { display: inline-block; transform: scaleX(-1); font-size: 35px; line-height: 1; position: relative; top: -4px; }
         .search-btn .filter-ico { display: inline-block; font-size: 30px; line-height: 1; position: relative; top: -1px; }
 
-        /*Фильтры*/
+        /*Фильтр*/
         .filter-panel {
             position: relative;
             display: none;
-            background: #fff;
-            border-radius: 8px;
-            padding: 12px;
+            background: transparent;
+            border-radius: 0;
+            padding: 10px 0 14px;
             margin-bottom: 15px;
             box-sizing: border-box;
             border-bottom: 1px solid var(--accent-color);
         }
         .filter-panel.open { display: block; }
-        body.dark .filter-panel { background: #2a3040; border-bottom-color: #3a6a9a; }
+
         .filter-reset-btn {
             position: absolute;
             top: 6px;
@@ -197,38 +215,41 @@
             z-index: 2;
         }
         .filter-reset-btn.visible { display: flex; }
-        body.dark .filter-reset-btn { color: #b8c8d8; }
+        body.dark .filter-reset-btn { color: var(--text-color); }
+
         .filter-category {
             display: flex;
             align-items: center;
             gap: 8px;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
+            padding: 0;
             font-size: 16px;
-            color: #222;
+            color: var(--text-color);
             cursor: pointer;
             text-align: left;
+            background: transparent;
         }
-        body.dark .filter-category { color: #b8c8d8; }
         .filter-category input { width: 16px; height: 16px; cursor: pointer; }
+
         .filter-apply-btn {
             width: 100%;
             padding: 8px;
             margin-top: 6px;
             border: none;
             border-radius: 6px;
-            background: #4a90e2;
+            background: var(--accent-soft);
             color: #fff;
             font-size: 16px;
             cursor: pointer;
         }
-        .filter-apply-btn:hover { background: #357ab8; }
-        body.dark .filter-apply-btn { background: #3a6a9a; color: #b8c8d8; }
-        body.dark .filter-apply-btn:hover { background: #4a7aaa; }
+        .filter-apply-btn:hover { background: var(--accent-hover); }
+        body.dark .filter-apply-btn { background: var(--btn-bg); color: var(--text-color); }
+        body.dark .filter-apply-btn:hover { background: var(--btn-bg-hover); }
 
         .item.hidden { display: none; }
         .subBtn.hidden { display: none; }
 
-        /*Шторка меню*/
+        /*Меню*/
         .drawer {
             position: fixed;
             top: 0;
@@ -254,20 +275,20 @@
             padding: 5px 12px;
             border: none;
             border-radius: 6px;
-            background: #4a90e2;
-            color: #fff;
+            background: var(--btn-bg);
+            color: var(--btn-text);
             font-size: 22px;
             text-align: left;
             cursor: pointer;
             box-sizing: border-box;
         }
-        .itemBtn:hover { background: #357ab8; }
-        .itemBtn.open { background: #357ab8; }
+        .itemBtn:hover { background: var(--btn-bg-hover); }
+        .itemBtn.open { background: var(--btn-bg-hover); }
 
         .dotinBtn {
             width: 16px;
             height: 16px;
-            border: 2px solid #fff;
+            border: 2px solid var(--btn-text);
             border-radius: 50%;
             flex-shrink: 0;
             position: relative;
@@ -278,7 +299,7 @@
             position: absolute;
             inset: 2px;
             border-radius: 50%;
-            background: #fff;
+            background: var(--btn-text);
         }
 
         .sub { display: none; margin: 0 0 10px 20px; }
@@ -286,17 +307,9 @@
         .sub .itemBtn {
             padding: 8px 12px;
             font-size: 17px;
-            background: #3a6fb0c7;
+            background: var(--sub-btn-bg);
         }
-        .sub .itemBtn:hover { background: #2f5c94; }
-
-        body.dark .itemBtn { background: #2a3040; color: #b8c8d8; }
-        body.dark .itemBtn:hover { background: #3a4050; }
-        body.dark .itemBtn.open { background: #3a4050; }
-        body.dark .dotinBtn { border-color: #b8c8d8; }
-        body.dark .itemBtn.open .dotinBtn::after { background: #b8c8d8; }
-        body.dark .sub .itemBtn { background: #2a3040; }
-        body.dark .sub .itemBtn:hover { background: #3a4050; }
+        .sub .itemBtn:hover { background: var(--sub-btn-bg-hover); }
 
         /*Правая шторка*/
         .drawer2 {
@@ -345,8 +358,9 @@
             margin: 0;
             font-size: 20px;
             line-height: 1.6;
-            color: var(--text-color);
+            color: var(--text-on-panel);
         }
+        body.dark .animal-info p { color: var(--text-color); }
         .animal-info a { color: var(--accent-color); }
 
         .closeBtn {
@@ -368,14 +382,14 @@
             line-height: 1;
         }
         .closeBtn:hover { background: var(--accent-color); color: #ffffff; }
-        body.dark .closeBtn { background: #2a3040; color: #b8c8d8; border-color: #3a6a9a; }
-        body.dark .closeBtn:hover { background: #3a6a9a; color: #ffffff; }
+        body.dark .closeBtn { background: var(--animal-info-bg); color: var(--text-color); border-color: var(--accent-color); }
+        body.dark .closeBtn:hover { background: var(--accent-hover); color: #ffffff; }
 
         @media (max-width: 500px) {
             .drawer2 { width: 100%; }
         }
 
-        /* ===== More About ===== */
+        /*ma*/
         #moreAboutSection {
             display: none;
             width: 100%;
@@ -1037,7 +1051,7 @@
                 try {
                     const parsed = JSON.parse(value);
                     if (Array.isArray(parsed)) return parsed.filter(Boolean);
-                } catch { /* не JSON — вернём как есть */ }
+                } catch {  }
                 return value.trim() ? [value] : null;
             }
             return [value];
