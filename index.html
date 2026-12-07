@@ -51,7 +51,7 @@
             width: 95%;
             max-width: 1400px;
             height: 75vh;
-            margin: 15px auto 30px;
+            margin: 15px auto 80px;
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
@@ -86,6 +86,12 @@
           color: #357ab8;
           font-size: 22px;
           border: 2px solid #357ab8;
+        }
+
+        body.dark .mainBtn {
+            background: #2a3040;
+            color: #b8c8d8;
+            border-color: #3a6a9a;
         }
 
         /*Кнопка темы*/
@@ -168,6 +174,16 @@
 
         .item.hidden { display: none; }
         .subBtn.hidden { display: none; }
+
+        body.dark .closeBtn {
+            background: #2a3040;
+            color: #b8c8d8;
+            border-color: #3a6a9a;
+        }
+        body.dark .closeBtn:hover {
+            background: #3a6a9a;
+            color: #ffffff;
+        }
 
         .drawer {
           position: fixed;
@@ -264,27 +280,22 @@
             width: 450px;
             height: 100%;
             background: transparent;
-            color: #222;
+            color: var(--text-color);
             padding: 20px;
             box-sizing: border-box;
             z-index: 999;
             display: none;
             overflow-y: auto;
         }
+        .drawer2.open { display: block; }
 
-        .drawer2.open {
-            display: block;
-        }
-
-        .animal-card {
-            position: relative;
-        }
+        .animal-card { position: relative; }
 
         .animal-img {
             display: block;
             width: 100%;
             height: 300px;
-            border: 4px solid #357ab8;
+            border: 4px solid var(--accent-color);
             border-radius: 12px;
             box-sizing: border-box;
             object-fit: cover;
@@ -293,23 +304,25 @@
         .animal-info {
             margin-top: 16px;
             padding: 20px;
-            background: #f5f8ff;
-            border: 2px solid #4a90e2;
+            background: var(--animal-info-bg);
+            border: 2px solid var(--accent-color);
             border-radius: 12px;
             box-sizing: border-box;
+            text-align: left;
         }
 
         .animal-info h2 {
             margin: 0 0 12px;
-            font-size: 26px;
-            color: #357ab8;
+            font-size: 30px;
+            color: var(--accent-color);
         }
         .animal-info p {
-            margin: 0 0 8px;
-            font-size: 18px;
+            margin: 0;
+            font-size: 20px;
             line-height: 1.6;
+            color: var(--text-color);
         }
-        .animal-info a { color: #357ab8; }
+        .animal-info a { color: var(--accent-color); }
 
         .closeBtn {
             position: absolute;
@@ -319,9 +332,9 @@
             height: 44px;
             border-radius: 50%;
             background: #ffffff;
-            color: #357ab8;
+            color: var(--accent-color);
             font-size: 20px;
-            border: 2px solid #357ab8;
+            border: 2px solid var(--accent-color);
             cursor: pointer;
             z-index: 10;
             display: flex;
@@ -330,11 +343,22 @@
             line-height: 1;
         }
         .closeBtn:hover {
-            background: #357ab8;
+            background: var(--accent-color);
+            color: #ffffff;
+        }
+        body.dark .closeBtn {
+            background: #2a3040;
+            color: #b8c8d8;
+            border-color: #3a6a9a;
+        }
+        body.dark .closeBtn:hover {
+            background: #3a6a9a;
             color: #ffffff;
         }
 
-        body.dark .itemBtn { background: #2a3040; color: #b8c8d8; }
+        @media (max-width: 500px) {
+            .drawer2 { width: 100%; }
+        }
         body.dark .itemBtn:hover { background: #3a4050; }
         body.dark .itemBtn.open { background: #3a4050; }
         body.dark .dotinBtn { border-color: #b8c8d8; }
@@ -344,52 +368,108 @@
 
         /*Ма*/
         #moreAboutSection {
-            display: none; width: 100%; margin: 0;
-            background: var(--panel-bg); padding: 20px 0 60px;
-            box-sizing: border-box; color: var(--text-color);
+            display: none;
+            width: 100%;
+            margin: 0;
+            background: var(--panel-bg);
+            padding: 20px 0 60px;
+            box-sizing: border-box;
+            color: var(--text-color);
             transition: background-color .3s ease;
         }
         #moreAboutSection.open { display: block; }
+
         .ma-inner {
-            max-width: 1400px; margin: 0 auto;
-            padding: 0 40px; box-sizing: border-box; text-align: left;
+            max-width: 1400px;
+            margin: 0;
+            padding: 0 40px;
+            box-sizing: border-box;
+            text-align: left;
         }
+
         .ma-title {
-            margin: 0 0 10px; font-size: 90px; color: var(--accent-color);
+            margin: 0 0 10px;
+            font-size: 110px;
+            color: var(--accent-color);
+            text-align: left;
             font-family: "Bahnschrift Light", "Bahnschrift", "Arial", sans-serif;
-            font-weight: 300; line-height: 1;
+            font-weight: 300;
+            line-height: 1;
         }
+
         .ma-thick-line {
-            height: 8px; background: var(--accent-color); width: 100vw;
-            margin-left: calc(-50vw + 50%); margin-bottom: 30px;
+            height: 8px;
+            background: var(--accent-color);
+            width: 100vw;
+            margin-left: calc(-50vw + 50%);
+            margin-bottom: 30px;
+            border-radius: 0;
+        }
+
+        .ma-section.ma-population p {
+            font-size: 48px;
+            font-weight: 700;
         }
         .ma-section { margin-bottom: 24px; text-align: left; }
         .ma-section h3 {
-            margin: 0 0 10px; font-size: 56px; color: var(--accent-color);
+            margin: 0 0 10px;
+            font-size: 70px;
+            color: var(--accent-color);
             font-family: "Bahnschrift Light", "Bahnschrift", "Arial", sans-serif;
             font-weight: 300;
         }
-        .ma-section p, .ma-section ul {
-            margin: 0; font-size: 22px; line-height: 1.6; color: var(--text-color);
+        .ma-section p {
+            margin: 0;
+            font-size: 30px;
+            line-height: 1.6;
+            color: var(--accent-color);
         }
-        .ma-section ul { padding-left: 24px; }
+
         .ma-thin-line {
-            height: 4px; background: var(--accent-color);
-            width: calc(100vw - 80px); margin: 24px auto; border-radius: 2px;
+            height: 4px;
+            background: var(--accent-color);
+            width: calc(100vw - 80px);
+            margin: 24px auto;
+            border-radius: 2px;
         }
-        .ma-habitat { display: flex; align-items: flex-start; gap: 30px; margin-top: 10px; }
-        .ma-habitat-text { flex: 1; font-size: 22px; line-height: 1.6; color: var(--text-color); }
+
+        .ma-habitat {
+            display: flex;
+            align-items: flex-start;
+            gap: 30px;
+            margin-top: 10px;
+        }
+        .ma-habitat-text {
+            flex: 1;
+            font-size: 30px;
+            line-height: 1.6;
+            color: var(--accent-color);
+        }
+        .ma-habitat-text .habitat-desc { margin-bottom: 12px; }
         .ma-habitat-text .habitat-name { color: var(--accent-color); }
-        .ma-habitat-img-wrap img {
-            display: block; width: 480px; height: 320px; object-fit: cover;
-            border: 4px solid var(--accent-color); border-radius: 10px;
+
+        .ma-habitat-img-wrap {
+            flex: 0 0 auto;
+            margin-top: -20px;
+            margin-right: -30px;
         }
+        .ma-habitat-img-wrap a { display: inline-block; }
+        .ma-habitat-img-wrap img {
+            display: block;
+            width: 480px;
+            height: 320px;
+            object-fit: cover;
+            border: 4px solid var(--accent-color);
+            border-radius: 10px;
+        }
+
         @media (max-width: 800px) {
             .ma-habitat { flex-direction: column; }
+            .ma-habitat-img-wrap { margin-top: 0; margin-right: 0; }
             .ma-habitat-img-wrap img { width: 100%; height: auto; }
-            .ma-title { font-size: 40px; }
-            .ma-section h3 { font-size: 30px; }
-            .ma-section p, .ma-section ul, .ma-habitat-text { font-size: 18px; }
+            .ma-title { font-size: 38px; }
+            .ma-section h3 { font-size: 28px; }
+            .ma-section p, .ma-habitat-text { font-size: 20px; }
             .ma-thin-line { width: calc(100vw - 40px); }
         }
         .species-dot {
@@ -804,6 +884,7 @@
                 openAnimalCard(animal, family);
             } else {
                 closeRightDrawer();
+                document.getElementById('moreAboutSection').classList.remove('open');
             }
         }
 
@@ -892,7 +973,6 @@
 
         function closeRightDrawer() {
             document.getElementById('drawerRight').classList.remove('open');
-            document.getElementById('moreAboutSection').classList.remove('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
         }
 
@@ -931,16 +1011,25 @@
 
             const habitatNames = asList(animal.habitat);
             const habitatText = animal.habitat_desc || "";
+            const habitatList = [habitatText, ...(habitatNames || [])].filter(Boolean);
+            const habitatHtml = habitatList.length
+                ? `<ul>${habitatList.map(item => `<li>${esc(item)}</li>`).join("")}</ul>`
+                : "";
+
             const habitatImgs = animal.habitat_url_img
                 ? `<div class="ma-habitat-img-wrap">
                     <a href="${esc(animal.habitat_url_img)}" target="_blank">
-                    <img src="${esc(animal.habitat_url_img)}" alt="habitat">
+                        <img src="${esc(animal.habitat_url_img)}" alt="habitat">
                     </a>
                 </div>`
                 : "";
 
+            const reasonsBlock = renderListBlock("Reasons", animal.reasons);
+            const factsBlock   = renderListBlock("Interesting Facts", animal.facts);
+            const betweenLines = (reasonsBlock && factsBlock) ? '<div class="ma-thin-line"></div>' : '';
+
             content.innerHTML = `
-                <div class="ma-section">
+                <div class="ma-section ma-population">
                     <h3>Population</h3>
                     <p>${animal.population != null ? esc(animal.population) : "—"}</p>
                 </div>
@@ -956,18 +1045,16 @@
                     <h3>Habitat</h3>
                     <div class="ma-habitat">
                         <div class="ma-habitat-text">
-                            ${habitatText ? `<div class="habitat-desc">${esc(habitatText)}</div>` : ""}
-                            ${habitatNames?.length
-                                ? `<div class="habitat-name">${habitatNames.map(esc).join(", ")}</div>`
-                                : ""}
+                            ${habitatHtml}
                         </div>
                         ${habitatImgs}
                     </div>
                 </div>
                 <div class="ma-thin-line"></div>
 
-                ${renderListBlock("Reasons", animal.reasons)}
-                ${renderListBlock("Interesting Facts", animal.facts)}
+                ${reasonsBlock}
+                ${betweenLines}
+                ${factsBlock}
             `;
             sec.classList.add('open');
         }
