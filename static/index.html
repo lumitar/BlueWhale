@@ -1,20 +1,54 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BlueWhale</title>
     <link rel="icon" type="image/svg+xml" href="/whale-logo.svg">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700&display=swap" rel="stylesheet">
-
     <style>
+        /*Светлая тема*/
+        :root {
+            --bg-color: #4a6a94;
+            --text-color: #eef1f4;
+            --text-on-panel: #1f2a3a;
+            --ma-text: #1f2a3a;
+            --accent-color: #357ab8;
+            --accent-hover: #2f6aa3;
+            --accent-soft: #4a90e2;
+            --panel-bg: #eef4fb;
+            --animal-info-bg: #ffffff;
+            --drawer-bg-img: url('whales.png');
+            --btn-bg: #4a90e2;
+            --btn-bg-hover: #357ab8;
+            --btn-text: #ffffff;
+            --sub-btn-bg: #3a6fb0;
+            --sub-btn-bg-hover: #2f5c94;
+        }
+        /*Тёмная тема*/
+        body.dark {
+            --bg-color: #1a1f2e;
+            --text-color: #b8c8d8;
+            --text-on-panel: #b8c8d8;
+            --ma-text: #b8c8d8;
+            --accent-color: #3a6a9a;
+            --accent-hover: #4a7aaa;
+            --accent-soft: #3a6a9a;
+            --panel-bg: #232838;
+            --animal-info-bg: #2a3040;
+            --drawer-bg-img: url('zaglushka.png');
+            --btn-bg: #2a3040;
+            --btn-bg-hover: #3a4050;
+            --btn-text: #b8c8d8;
+            --sub-btn-bg: #2a3040;
+            --sub-btn-bg-hover: #3a4050;
+        }
         body {
             margin: 0;
-            background-color: #4a6a94;
-            color: #eef1f4;
+            background-color: var(--bg-color);
+            color: var(--text-color);
             font-family: "Merriweather", serif;
             text-align: center;
         }
@@ -24,117 +58,1341 @@
             justify-content: center;
             gap: 16px;
             margin: 24px 0 0;
+            padding: 0 20px;
             font-size: 2.5rem;
             font-weight: 700;
-            padding: 0 20px;
         }
-        h1 img {
-            height: 1.4em;
-            width: auto;
-        }
-        #status {
-            margin-top: 20px;
-            font-size: 0.9rem;
-            font-weight: 400;
-        }
+        h1 img { height: 1.4em; width: auto; }
+
+        #status { margin-top: 12px; font-size: 0.9rem; font-weight: 400; }
+
         #map {
             width: 95%;
             max-width: 1400px;
-            height: 80vh;
-            margin: 15px auto 30px;
+            height: 75vh;
+            margin: 15px auto 140px;
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: var(--c);
+        }
+
+        .card { max-width: 260px; text-align: left; color: #222; font-family: sans-serif; }
+        .card img { width: 100%; border-radius: 6px; }
+        .card h3 { margin: 8px 0 2px; }
+        .card p { font-size: 0.85rem; }
+        .note { font-size: 0.8rem; color: #666; }
+        .note.warn { color: #a33; }
+
+        /*Кнопки сверху*/
+        .mainBtn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1001;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #ffffff;
+            color: var(--accent-color);
+            font-size: 22px;
+            border: 2px solid var(--accent-color);
+            cursor: pointer;
+        }
+        body.dark .mainBtn {
+            background: var(--animal-info-bg);
+            color: var(--text-color);
+        }
+
+        /*Кнопка темы*/
+        .themeBtn {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            z-index: 999;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: #fff;
+            color: var(--accent-color);
+            font-size: 30px;
+            border: 2px solid var(--accent-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            line-height: 1;
+        }
+        .themeBtn:hover { background: #f0f6ff; }
+        body.dark .themeBtn { background: var(--animal-info-bg); color: var(--text-color); }
+        body.dark .themeBtn:hover { background: var(--btn-bg-hover); }
+
+        /*Поиск*/
+        .search-wrap { display: flex; gap: 6px; margin-bottom: 10px; }
+        .search-input-wrap { position: relative; flex: 1; }
+        .search-input {
+            width: 100%;
+            padding: 10px 36px 10px 12px;
+            border: 2px solid var(--accent-color);
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            background: #fff;
+            color: #222;
+        }
+        body.dark .search-input {
+            background: var(--animal-info-bg);
+            color: var(--text-color);
+        }
+        .search-clear {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 22px;
+            height: 22px;
+            border: none;
+            background: transparent;
+            color: #333;
+            font-size: 14px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        body.dark .search-clear { color: var(--text-color); }
+        .search-clear.visible { display: flex; }
+        .search-btn {
+            width: 44px;
+            height: 44px;
+            border: 2px solid var(--accent-color);
+            border-radius: 6px;
+            background: var(--accent-soft);
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .search-btn:hover { background: var(--accent-hover); }
+        body.dark .search-btn { background: var(--btn-bg); color: var(--text-color); }
+        body.dark .search-btn:hover { background: var(--btn-bg-hover); }
+        .search-btn .search-ico { display: inline-block; transform: scaleX(-1); font-size: 35px; line-height: 1; position: relative; top: -4px; }
+        .search-btn .filter-ico { display: inline-block; font-size: 30px; line-height: 1; position: relative; top: -1px; }
+
+        /*Фильтр*/
+        .filter-panel {
+            position: relative;
+            display: none;
+            background: transparent;
+            border-radius: 0;
+            padding: 10px 0 14px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            border-bottom: 1px solid var(--accent-color);
+        }
+        .filter-panel.open { display: block; }
+
+        .filter-reset-btn {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            width: 24px;
+            height: 24px;
+            border: none;
+            background: transparent;
+            color: var(--accent-color);
+            font-size: 18px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            line-height: 1;
+            z-index: 2;
+        }
+        .filter-reset-btn.visible { display: flex; }
+        body.dark .filter-reset-btn { color: var(--text-color); }
+
+        .filter-category {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            padding: 0;
+            font-size: 16px;
+            color: var(--text-on-panel);
+            cursor: pointer;
+            text-align: left;
+            background: transparent;
+        }
+        .filter-category input { width: 16px; height: 16px; cursor: pointer; }
+
+        .filter-apply-btn {
+            width: 100%;
+            padding: 8px;
+            margin-top: 6px;
+            border: none;
+            border-radius: 6px;
+            background: var(--accent-soft);
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .filter-apply-btn:hover { background: var(--accent-hover); }
+        body.dark .filter-apply-btn { background: var(--btn-bg); color: var(--text-color); }
+        body.dark .filter-apply-btn:hover { background: var(--btn-bg-hover); }
+
+        .item.hidden { display: none; }
+        .subBtn.hidden { display: none; }
+
+        /*Меню*/
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 260px;
+            height: 100%;
+            background: #ffffff var(--drawer-bg-img) center / cover no-repeat;
+            padding: 80px 20px 20px;
+            box-sizing: border-box;
+            transform: translateX(-100%);
+            transition: transform 0.6s ease, background-image .3s;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        .drawer.open { transform: translateX(0); }
+
+        .itemBtn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 5px 12px;
+            border: none;
+            border-radius: 6px;
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            font-size: 22px;
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+        }
+        .itemBtn:hover { background: var(--btn-bg-hover); }
+        .itemBtn.open { background: var(--btn-bg-hover); }
+
+        .dotinBtn {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--btn-text);
+            border-radius: 50%;
+            flex-shrink: 0;
+            position: relative;
+            box-sizing: border-box;
+        }
+        .itemBtn.open .dotinBtn::after {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border-radius: 50%;
+            background: var(--btn-text);
+        }
+
+        .sub { display: none; margin: 0 0 10px 20px; }
+        .sub.open { display: block; }
+        .sub .itemBtn {
+            padding: 8px 12px;
+            font-size: 17px;
+            background: var(--sub-btn-bg);
+        }
+        .sub .itemBtn:hover { background: var(--sub-btn-bg-hover); }
+
+        /*Правая шторка*/
+        .drawer2 {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 450px;
+            height: 100%;
+            background: transparent;
+            color: var(--text-color);
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 999;
+            display: none;
+            overflow-y: auto;
+        }
+        .drawer2.open { display: block; }
+
+        .animal-card { position: relative; }
+
+        .animal-img {
+            display: block;
+            width: 100%;
+            height: 300px;
+            border: 4px solid var(--accent-color);
+            border-radius: 12px;
+            box-sizing: border-box;
+            object-fit: cover;
+        }
+
+        .animal-info {
+            margin-top: 16px;
+            padding: 20px;
+            background: var(--animal-info-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            box-sizing: border-box;
+            text-align: left;
+        }
+        .animal-info h2 {
+            margin: 0 0 12px;
+            font-size: 30px;
+            color: var(--accent-color);
+        }
+        .animal-info p {
+            margin: 0 0 14px;
+            font-size: 20px;
+            line-height: 1.6;
+            color: var(--text-on-panel);
+        }
+        body.dark .animal-info p { color: var(--text-color); }
+        .animal-info a { color: var(--accent-color); }
+
+        .closeBtn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #ffffff;
+            color: var(--accent-color);
+            font-size: 20px;
+            border: 2px solid var(--accent-color);
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .closeBtn:hover { background: var(--accent-color); color: #ffffff; }
+        body.dark .closeBtn { background: var(--animal-info-bg); color: var(--text-color); border-color: var(--accent-color); }
+        body.dark .closeBtn:hover { background: var(--accent-hover); color: #ffffff; }
+
+        @media (max-width: 500px) {
+            .drawer2 { width: 100%; }
+        }
+
+        /*More About*/
+        #moreAboutSection {
+            display: none;
+            width: 100%;
+            margin: 0;
+            background: var(--panel-bg);
+            padding: 40px 0 60px;
+            box-sizing: border-box;
+            color: var(--ma-text);
+        }
+        #moreAboutSection.open { display: block; }
+
+        .ma-inner {
+            max-width: 1400px;
+            margin: 0;
+            padding: 0 40px;
+            box-sizing: border-box;
+            text-align: left;
+        }
+
+        .ma-title {
+            margin: 0 0 10px;
+            font-size: 110px;
+            color: var(--accent-color);
+            text-align: left;
+            font-family: "Bahnschrift Light", "Bahnschrift", "Arial", sans-serif;
+            font-weight: 300;
+            line-height: 1;
+        }
+
+        .ma-thick-line {
+            height: 8px;
+            background: var(--accent-color);
+            width: 100vw;
+            margin-left: calc(-50vw + 50%);
+            margin-bottom: 30px;
+            border-radius: 0;
+        }
+
+        .ma-section { margin-bottom: 24px; text-align: left; }
+        .ma-section h3 {
+            margin: 0 0 10px;
+            font-size: 70px;
+            color: var(--accent-color);
+            font-family: "Bahnschrift Light", "Bahnschrift", "Arial", sans-serif;
+            font-weight: 300;
+        }
+        .ma-section p {
+            margin: 0;
+            font-size: 30px;
+            line-height: 1.6;
+            color: var(--ma-text);
+        }
+        .ma-section ul {
+            margin: 0;
+            padding-left: 28px;
+            list-style: disc;
+            font-size: 30px;
+            line-height: 1.6;
+            color: var(--ma-text);
+        }
+        .ma-section ul li { margin-bottom: 6px; }
+
+        .ma-section ul.no-bullets {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .ma-section.ma-population p {
+            font-size: 48px;
+            font-weight: 700;
+        }
+
+        .ma-thin-line {
+            height: 4px;
+            background: var(--accent-color);
+            width: calc(100vw - 80px);
+            margin: 24px auto;
+            border-radius: 2px;
+        }
+
+        .ma-habitat {
+            display: flex;
+            align-items: flex-start;
+            gap: 30px;
+            margin-top: 10px;
+        }
+        .ma-habitat-text {
+            flex: 1;
+            font-size: 30px;
+            line-height: 1.6;
+            color: var(--ma-text);
+        }
+        .ma-habitat-text .habitat-desc {
+            margin-bottom: 12px;
+            color: var(--ma-text);
+        }
+        .ma-habitat-text .habitat-list {
+            margin: 0;
+            padding-left: 28px;
+            list-style: disc;
+            font-size: 30px;
+            line-height: 1.6;
+            color: var(--ma-text);
+        }
+        .ma-habitat-text .habitat-list li { margin-bottom: 6px; }
+
+        .ma-habitat-img-wrap {
+            flex: 0 0 auto;
+            margin-top: -20px;
+            margin-right: -70px;
+        }
+        .ma-habitat-img-wrap a { display: inline-block; }
+        .ma-habitat-img-wrap img {
+            display: block;
+            width: 480px;
+            height: 320px;
+            object-fit: cover;
+            border: 4px solid var(--accent-color);
+            border-radius: 10px;
+        }
+
+        @media (max-width: 800px) {
+            .ma-habitat { flex-direction: column; }
+            .ma-habitat-img-wrap { margin-top: 0; margin-right: 0; }
+            .ma-habitat-img-wrap img { width: 100%; height: auto; }
+            .ma-title { font-size: 38px; }
+            .ma-section h3 { font-size: 28px; }
+            .ma-section p, .ma-section ul, .ma-habitat-text { font-size: 20px; }
+            .ma-thin-line { width: calc(100vw - 40px); }
+        }
+
+        .species-dot {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: var(--c);
+            vertical-align: middle;
+            margin-left: 8px;
+            box-shadow: 0 0 0 1px var(--accent-color);
+        }
+
+        /*Таймлайн*/
+        #timelinePanel {
+            width: 95%;
+            max-width: 1400px;
+            margin: -120px auto 60px;
+            padding: 10px 16px;
+            background: var(--animal-info-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 5;
+        }
+        #timelinePanel .tlBtn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-color);
+            background: var(--accent-soft);
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        #timelinePanel .tlBtn:hover { background: var(--accent-hover); }
+        #timelinePanel .tlBtn.active { background: var(--accent-hover); }
+        #tlSlider {
+            flex: 1;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+        #tlLabel {
+            font-size: 14px;
+            color: var(--text-on-panel);
+            min-width: 48px;
+            text-align: right;
+        }
+        body.dark #tlLabel { color: var(--text-color); }
+        body.dark #timelinePanel { background: var(--animal-info-bg); }
+
+        @media (max-width: 800px) {
+            #timelinePanel { margin-top: -80px; }
+        }
+
+        /*Смена темы*/
+        body,
+        .mainBtn,
+        .themeBtn,
+        .search-input,
+        .search-btn,
+        .search-clear,
+        .itemBtn,
+        .dotinBtn,
+        .drawer,
+        .drawer2,
+        .animal-info,
+        .closeBtn,
+        .filter-panel,
+        .filter-category,
+        .filter-apply-btn,
+        #moreAboutSection,
+        .ma-title,
+        .ma-thick-line,
+        .ma-thin-line,
+        .ma-section p,
+        .ma-section ul,
+        .ma-habitat-text,
+        #timelinePanel,
+        #tlLabel,
+        #timelinePanel .tlBtn {
+            transition: background-color .35s ease,
+                        color .35s ease,
+                        border-color .35s ease;
         }
     </style>
 </head>
 <body>
     <h1>
         <img src="/whale-logo.svg" alt="Кит">
-        <span>BlueWhale</span>
+        <span>Tracker for Red‑Book marine mammals and birds</span>
     </h1>
 
-    <div id="status">Загрузка данных…</div>
+    <div id="status">Data loading…</div>
     <div id="map"></div>
 
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <div id="timelinePanel">
+        <button class="tlBtn" id="tlPlay" title="Start/Pause">▶</button>
+        <button class="tlBtn" id="tlReset" title="Reset">↺</button>
+        <input type="range" id="tlSlider" min="0" max="100" value="0" step="0.1">
+        <span id="tlLabel">0%</span>
+    </div>
+
+    <button class="mainBtn" id="mainbutton" aria-label="Open menu">☰</button>
+    <button class="themeBtn" id="themeBtn" title="Change theme">☀</button>
+
+    <aside class="drawer" id="drawer">
+        <div class="search-wrap">
+            <div class="search-input-wrap">
+                <input type="text" class="search-input" id="searchInput" placeholder="Species search...">
+                <button class="search-clear" id="searchClear" title="Clear">✖</button>
+            </div>
+            <button class="search-btn" id="searchBtn" title="Find">
+                <span class="search-ico">⌕</span>
+            </button>
+            <button class="search-btn" id="filterBtn" title="Filter">
+                <span class="filter-ico">⚙</span>
+            </button>
+        </div>
+        <div class="filter-panel" id="filterPanel"></div>
+    </aside>
+
+    <aside class="drawer2" id="drawerRight">
+        <div id="rightContent"></div>
+    </aside>
+
+    <section id="moreAboutSection">
+        <div class="ma-inner">
+            <h2 class="ma-title">More About</h2>
+        </div>
+        <div class="ma-thick-line"></div>
+        <div class="ma-inner">
+            <div id="moreAboutContent"></div>
+        </div>
+    </section>
+
     <script>
-        const jsonUrl = "https://www.movebank.org/movebank/service/public/json";
-        const study_id = 16880941;
-        const animals = ["Mary", "Butterball", "Schaumboch"];
-        const colors = ["#FFFF00", "#0099FF", "#FF00FF"];
-        const maxEvents = 100;
-        const sensorType = "gps";
+        const COLORS = ["#FFFF00", "#0099FF", "#FF00FF", "#00FF99", "#FF6600", "#FFFFFF"];
+        const PARALLEL = 3;
+        const DESC_LIMIT = 300;
+        let map, infoWindow, AdvancedMarkerElement;
+        let overlays = [];
+        const animalColors = {};
+        let loadToken = 0;
+
+        //Таймлайн
+        let timelinePending = [];
+        let selectedAnimalId = null;
+        let timelineTotal = 0;
+        let timelineIndex = 0;
+        let timelineTimer = null;
+        let timelinePlaying = false;
+        const TIMELINE_STEP_MS = 60;
+
+        const statusEl = document.getElementById("status");
+
+        function esc(s) {
+            return String(s ?? "").replace(/[&<>"']/g, c =>
+                ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        }
 
         async function initMap() {
             const { Map, InfoWindow } = await google.maps.importLibrary("maps");
-            const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+            ({ AdvancedMarkerElement } = await google.maps.importLibrary("marker"));
 
-            const map = new Map(document.getElementById("map"), {
+            map = new Map(document.getElementById("map"), {
                 center: { lat: 20, lng: 0 },
                 zoom: 2,
                 mapId: "DEMO_MAP_ID"
             });
-            const info = new InfoWindow();
-            const status = document.getElementById("status");
+            infoWindow = new InfoWindow();
 
-            $.getJSON(jsonUrl + "?callback=?", {
-                study_id: study_id,
-                individual_local_identifiers: animals,
-                max_events_per_individual: maxEvents,
-                sensor_type: sensorType
-            }).done(function (data) {
-                if (!data.individuals || data.individuals.length === 0) {
-                    status.textContent = "Данные не найдены: проверьте ID исследования, имена животных и права доступа.";
+            loadAnimals("/api/animals");
+        }
+
+        function clearMap() {
+            overlays.forEach(o => (o.setMap ? o.setMap(null) : (o.map = null)));
+            overlays = [];
+            infoWindow.close();
+        }
+
+        function hideOtherOverlays(animalId) {
+            const key = String(animalId);
+            overlays.forEach(o => {
+                const id = o._animalId;
+                const isTarget = id != null && String(id) === key;
+                if (isTarget) {
+                    if (o.setMap) o.setMap(map);
+                    else o.map = map;
+                } else {
+                    if (o.setMap) o.setMap(null);
+                    else o.map = null;
+                }
+            });
+        }
+
+        function showAllOverlays() {
+            overlays.forEach(o => {
+                if (o.setMap) o.setMap(map);
+                else o.map = map;
+            });
+        }
+
+        function hasOverlaysFor(animalId) {
+            const key = String(animalId);
+            return overlays.some(o => o._animalId != null && String(o._animalId) === key);
+        }
+
+        async function loadAnimals(url) {
+            const token = ++loadToken;
+            clearMap();
+            timelinePending = [];
+            timelineIndex = 0;
+            timelineTotal = 0;
+            pauseTimeline();
+            updateTimelineUi();
+
+            let animals;
+            try {
+                animals = await (await fetch(url)).json();
+            } catch (e) {
+                statusEl.textContent = "The list of species could not be loaded.";
+                return;
+            }
+
+            const bounds = new google.maps.LatLngBounds();
+            let next = 0, done = 0, shown = 0, errors = 0;
+
+            async function worker() {
+                while (next < animals.length) {
+                    if (token !== loadToken) return;
+                    const i = next++;
+                    const animal = animals[i];
+                    statusEl.textContent = `I’m requesting Movebank: done, ${done} out of ${animals.length}…`;
+
+                    try {
+                        const res = await (await fetch("/api/points?animal_id=" + animal.id)).json();
+                        if (token !== loadToken) return;
+                        if (res.error) errors++;
+                        if (res.points && res.points.length) {
+                            shown++;
+                            drawAnimal(animal, res.points, COLORS[i % COLORS.length], bounds);
+                        }
+                    } catch (e) {
+                        errors++;
+                    }
+                    done++;
+                }
+            }
+            await Promise.all(Array.from({ length: PARALLEL }, worker));
+            if (token !== loadToken) return;
+            renderTimelineToEnd();
+
+            statusEl.textContent = shown === 0
+                ? "Movebank does not have any data available for these species."
+                : `Shown types: ${shown} from ${animals.length}`;
+            if (errors) statusEl.textContent += ` (query errors: ${errors})`;
+        }
+
+        function cardHtml(animal, note) {
+            const desc = animal.description || "";
+            const short = desc.length > DESC_LIMIT ? desc.slice(0, DESC_LIMIT) + "…" : desc;
+            return `
+                <div class="card">
+                    <img src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">
+                    <h3>${esc(animal.scientific_name)} (${esc(animal.status)})</h3>
+                    ${note}
+                    <p>${esc(short)}</p>
+                    <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
+                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
+                </div>`;
+        }
+
+        function addMarker(position, content, title, html, animalId) {
+            const marker = new AdvancedMarkerElement({ map, position, content, title });
+            marker.addListener("click", () => {
+                if (animalId != null) highlightSpecies(animalId);
+            });
+            marker._animalId = animalId;
+            overlays.push(marker);
+        }
+
+        function makeEl(className, color) {
+            const el = document.createElement("div");
+            el.className = className;
+            el.style.setProperty("--c", color);
+            return el;
+        }
+
+        function drawAnimal(animal, points, color, bounds) {
+            animalColors[animal.id] = color;
+
+            const byIndividual = {};
+            points.filter(p => p.kind !== "approx")
+                  .forEach(p => (byIndividual[p.individual] ??= []).push(p));
+
+            Object.entries(byIndividual).forEach(([name, pts]) => {
+                pts.forEach((p, idx) => {
+                    timelinePending.push({
+                        type: "point",
+                        animal, color, bounds, name, point: p,
+                        isLast: idx === pts.length - 1
+                    });
+                });
+            });
+
+            points.filter(p => p.kind === "approx").forEach(p => {
+                timelinePending.push({ type: "approx", animal, color, bounds, point: p });
+            });
+
+            timelineTotal = timelinePending.length;
+            updateTimelineUi();
+        }
+
+        function showNextTimelineStep({ fit = true } = {}) {
+            if (timelineIndex >= timelinePending.length) {
+                pauseTimeline();
+                return;
+            }
+
+            const step = timelinePending[timelineIndex];
+
+            if (step.type === "point") {
+                const { animal, color, bounds, name, point } = step;
+                const position = { lat: point.lat, lng: point.lng };
+                bounds.extend(position);
+
+                const prev = timelineIndex > 0 ? timelinePending[timelineIndex - 1] : null;
+                if (prev && prev.animal === animal && prev.point) {
+                    const line = new google.maps.Polyline({
+                        path: [
+                            { lat: prev.point.lat, lng: prev.point.lng },
+                            { lat: point.lat, lng: point.lng }
+                        ],
+                        strokeColor: color, strokeOpacity: 0.8, strokeWeight: 2, map
+                    });
+                    line._animalId = animal.id;
+                    overlays.push(line);
+                }
+
+                if (step.isLast) {
+                    const note = `<div class="note">Individual: ${esc(name)}, last point: ${esc(point.observed_at)}</div>`;
+                    addMarker(position, makeEl("dot", color),
+                              animal.scientific_name, cardHtml(animal, note), animal.id);
+                }
+            } else if (step.type === "approx") {
+                const { animal, color, bounds, point } = step;
+                const position = { lat: point.lat, lng: point.lng };
+                bounds.extend(position);
+                const note = `<div class="note warn">Approximate location: study area
+                    «${esc(point.study_name)}» in Movebank. The data is protected by the owners,
+                    the dot indicates the location where the scientists work, not the animal.</div>`;
+                addMarker(position, makeEl("dot", color),
+                          animal.scientific_name, cardHtml(animal, note), animal.id);
+            }
+            timelineIndex++;
+            updateTimelineUi();
+            if (fit && timelinePending[timelineIndex - 1]?.bounds) {
+                map.fitBounds(timelinePending[timelineIndex - 1].bounds);
+            }
+
+            if (timelineIndex >= timelinePending.length) {
+                pauseTimeline();
+            }
+        }
+
+        function updateTimelineUi() {
+            const slider = document.getElementById('tlSlider');
+            const label  = document.getElementById('tlLabel');
+            if (!slider || !label) return;
+
+            const total = timelinePending.length || 1;
+            const percent = Math.round((timelineIndex / total) * 100);
+            slider.value = timelineIndex === 0 ? 0 : Math.round((timelineIndex / total) * 1000) / 10;
+            label.textContent = percent + "%";
+        }
+
+        function renderTimelineToEnd() {
+            pauseTimeline();
+            while (timelineIndex < timelinePending.length) {
+                showNextTimelineStep({ fit: false });
+            }
+            if (timelinePending.length > 0) {
+                const last = timelinePending[timelinePending.length - 1];
+                if (last.bounds) map.fitBounds(last.bounds);
+            }
+
+            if (selectedAnimalId != null && hasOverlaysFor(selectedAnimalId)) {
+                hideOtherOverlays(selectedAnimalId);
+            }
+
+            updateTimelineUi();
+        }
+
+        function playTimeline() {
+            if (timelinePlaying) return;
+            if (timelineIndex >= timelinePending.length) return;
+            if (timelinePending.length === 0) return;
+            timelinePlaying = true;
+            const btnPlay = document.getElementById('tlPlay');
+            btnPlay.classList.add('active');
+            btnPlay.textContent = "❚❚";
+            timelineTimer = setInterval(showNextTimelineStep, TIMELINE_STEP_MS);
+        }
+
+        function resetTimeline() {
+            pauseTimeline();
+            clearMap();
+            timelineIndex = 0;
+            updateTimelineUi();
+            if (timelinePending.length > 0) {
+                playTimeline();
+            } else if (typeof loadAnimals === "function" && map) {
+                loadAnimals("/api/animals");
+            }
+        }
+
+        //Меню
+        const btn = document.getElementById('mainbutton');
+        const drawer = document.getElementById('drawer');
+
+        let buttons = [];
+        let subButtons = [];
+        let familiesData = [];
+        let menuPromise = null;
+
+        let menuItems = [];
+        let allFamilySpecs = [];
+        let activeFilters = [];
+
+        function buildMenu() {
+            drawer.innerHTML = "";
+            menuItems.length = 0;
+
+            drawer.innerHTML = `
+                <div class="search-wrap">
+                    <div class="search-input-wrap">
+                        <input type="text" class="search-input" id="searchInput" placeholder="Search...">
+                        <button class="search-clear" id="searchClear" title="Clear">✖</button>
+                    </div>
+                    <button class="search-btn" id="searchBtn" title="Find"><span class="search-ico">⌕</span></button>
+                    <button class="search-btn" id="filterBtn" title="Filter"><span class="filter-ico">⚙</span></button>
+                </div>
+                <div class="filter-panel" id="filterPanel"></div>`;
+
+            const localFilterPanel = document.getElementById('filterPanel');
+            const localFilterBtn = document.getElementById('filterBtn');
+            const localSearchInput = document.getElementById('searchInput');
+            const localSearchClear = document.getElementById('searchClear');
+            const localSearchBtn = document.getElementById('searchBtn');
+
+            renderFilterPanel(localFilterPanel);
+
+            localFilterBtn.onclick = () => localFilterPanel.classList.toggle('open');
+            localSearchBtn.onclick = () => applyFilterAndSearch(localSearchInput);
+            localSearchInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter') applyFilterAndSearch(localSearchInput);
+            });
+            localSearchInput.addEventListener('input', () => {
+                localSearchClear.classList.toggle('visible', localSearchInput.value.length > 0);
+            });
+            localSearchClear.onclick = () => {
+                localSearchInput.value = '';
+                localSearchClear.classList.remove('visible');
+                applyFilterAndSearch(localSearchInput);
+            };
+
+            buttons.forEach((title, i) => {
+                const family = familiesData[i];
+                const item = document.createElement('div');
+                item.className = 'item';
+
+                const mainBtn = document.createElement('button');
+                mainBtn.className = 'itemBtn';
+                mainBtn.innerHTML = '<span class="dotinBtn"></span>' + esc(title);
+                mainBtn.onclick = () => toggleMain(mainBtn);
+                item.appendChild(mainBtn);
+
+                const subs = subButtons[i] || [];
+                let subEl = null;
+                const subBtns = [];
+
+                if (subs.length > 0) {
+                    subEl = document.createElement('div');
+                    subEl.className = 'sub';
+                    subs.forEach((subTitle, j) => {
+                        const subBtn = document.createElement('button');
+                        subBtn.className = 'itemBtn subBtn';
+                        subBtn.innerHTML = '<span class="dotinBtn"></span>' + esc(subTitle);
+                        subBtn.dataset.familyIndex = i;
+                        subBtn.dataset.animalIndex = j;
+                        subBtn.onclick = () => selectSub(subBtn);
+                        subEl.appendChild(subBtn);
+                        subBtns.push({ el: subBtn, title: subTitle, animal: family.animals[j] });
+                    });
+                    item.appendChild(subEl);
+                }
+
+                drawer.appendChild(item);
+                menuItems.push({ el: item, mainBtn, subEl, subBtns });
+            });
+        }
+
+        //Фильтр
+        function renderFilterPanel(panel) {
+            panel.innerHTML = "";
+
+            const resetBtn = document.createElement('button');
+            resetBtn.className = 'filter-reset-btn';
+            resetBtn.title = 'Reset filter';
+            resetBtn.textContent = '✖';
+            resetBtn.onclick = () => {
+                activeFilters = [];
+                panel.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+                resetBtn.classList.remove('visible');
+                applyFilterAndSearch(document.getElementById('searchInput'));
+            };
+            panel.appendChild(resetBtn);
+
+            allFamilySpecs.forEach(cat => {
+                const label = document.createElement('label');
+                label.className = 'filter-category';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = cat;
+                cb.checked = activeFilters.includes(cat);
+                const span = document.createElement('span');
+                span.textContent = cat;
+                label.appendChild(cb);
+                label.appendChild(span);
+                panel.appendChild(label);
+            });
+
+            const applyBtn = document.createElement('button');
+            applyBtn.className = 'filter-apply-btn';
+            applyBtn.textContent = 'Apply';
+            applyBtn.onclick = () => {
+                const checked = [];
+                panel.querySelectorAll('input[type=checkbox]:checked').forEach(cb => checked.push(cb.value));
+                activeFilters = checked;
+                resetBtn.classList.toggle('visible', activeFilters.length > 0);
+                applyFilterAndSearch(document.getElementById('searchInput'));
+            };
+            panel.appendChild(applyBtn);
+        }
+
+        //Поиск
+        function applyFilterAndSearch(searchEl) {
+            const q = (searchEl?.value || '').trim().toLowerCase();
+            const filters = activeFilters;
+
+            menuItems.forEach(item => {
+                const matchedSubs = item.subBtns.filter(sb => {
+                    const spec = sb.animal?.family_spec || "—";
+                    const textMatch = !q || sb.title.toLowerCase().includes(q);
+                    const filterMatch = filters.length === 0 || filters.includes(spec);
+                    return textMatch && filterMatch;
+                });
+
+                if (q === '' && filters.length === 0) {
+                    item.el.classList.remove('hidden');
+                    item.subBtns.forEach(sb => sb.el.classList.remove('hidden'));
                     return;
                 }
 
-                const bounds = new google.maps.LatLngBounds();
-
-                data.individuals.forEach(function (ind, i) {
-                    const locs = ind.locations;
-                    if (!locs || locs.length === 0) return;
-                    const color = colors[i % colors.length];
-
-                    const path = locs.map(function (l) {
-                        return { lat: l.location_lat, lng: l.location_long };
+                if (matchedSubs.length > 0) {
+                    item.el.classList.remove('hidden');
+                    item.subBtns.forEach(sb => {
+                        if (matchedSubs.includes(sb)) sb.el.classList.remove('hidden');
+                        else sb.el.classList.add('hidden');
                     });
-                    new google.maps.Polyline({
-                        path: path,
-                        strokeColor: color,
-                        strokeOpacity: 0.8,
-                        strokeWeight: 2,
-                        map: map
-                    });
-                    path.forEach(function (p) { bounds.extend(p); });
-
-                    const last = locs[locs.length - 1];
-                    const dot = document.createElement("div");
-                    dot.style.cssText = "width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:" + color;
-
-                    const marker = new AdvancedMarkerElement({
-                        map: map,
-                        position: { lat: last.location_lat, lng: last.location_long },
-                        content: dot,
-                        title: ind.individual_local_identifier
-                    });
-                    marker.addListener("click", function () {
-                        info.setContent(
-                            "<b>" + ind.individual_local_identifier + "</b><br>" +
-                            "Последняя точка: " + new Date(last.timestamp).toLocaleString("ru-RU")
-                        );
-                        info.open({ map: map, anchor: marker });
-                    });
-                });
-
-                map.fitBounds(bounds);
-                status.textContent = "Показано животных: " + data.individuals.length;
-            }).fail(function () {
-                status.textContent = "Не удалось загрузить данные из Movebank.";
+                } else {
+                    item.el.classList.add('hidden');
+                }
             });
         }
+
+        //загрузка меню
+        async function loadMenu() {
+            if (!menuPromise) {
+                menuPromise = (async () => {
+                    try {
+                        const grouped = await (await fetch("/api/grouped")).json();
+                        familiesData = Object.entries(grouped).map(([family, animals]) => {
+                            const spec = animals.find(a => a.family_spec)?.family_spec || "—";
+                            return { family, family_spec: spec, animals };
+                        });
+                        buttons    = familiesData.map(f => f.family);
+                        subButtons = familiesData.map(f => f.animals.map(a => a.scientific_name));
+
+                        allFamilySpecs = [...new Set(
+                            familiesData.flatMap(f => f.animals.map(a => a.family_spec || "—"))
+                        )].sort();
+
+                        buildMenu();
+                    } catch (e) {
+                        console.error(e);
+                        menuPromise = null;
+                        drawer.innerHTML = "<p style='color:#fff'>Error.</p>";
+                    }
+                })();
+            }
+            return menuPromise;
+        }
+
+        function toggleMain(btnEl) {
+            btnEl.classList.toggle('open');
+            const sub = btnEl.nextElementSibling;
+            if (sub && sub.classList.contains('sub')) sub.classList.toggle('open');
+        }
+
+        function toggleDrawer() {
+            const isOpen = drawer.classList.toggle('open');
+            btn.textContent = isOpen ? '✖' : '☰';
+        }
+
+        btn.addEventListener('click', toggleDrawer);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
+        });
+
+        function selectSub(btnEl) {
+            const wasActive = btnEl.classList.contains('open');
+            document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+
+            if (!wasActive) {
+                btnEl.classList.add('open');
+                const fIdx = +btnEl.dataset.familyIndex;
+                const aIdx = +btnEl.dataset.animalIndex;
+                const family = familiesData[fIdx];
+                const animal = family.animals[aIdx];
+
+                selectedAnimalId = animal.id;
+
+                if (hasOverlaysFor(animal.id)) {
+                    hideOtherOverlays(animal.id);
+                }
+
+                openAnimalCard(animal, family);
+            } else {
+                selectedAnimalId = null;
+                showAllOverlays();
+                closeRightDrawer();
+                document.getElementById('moreAboutSection').classList.remove('open');
+            }
+        }
+
+        async function highlightSpecies(animalId) {
+            if (!familiesData.length) await loadMenu();
+
+            let fIdx = -1, aIdx = -1;
+            for (let i = 0; i < familiesData.length; i++) {
+                const j = familiesData[i].animals.findIndex(a => String(a.id) === String(animalId));
+                if (j !== -1) { fIdx = i; aIdx = j; break; }
+            }
+            if (fIdx === -1) return;
+
+            if (!drawer.classList.contains("open")) toggleDrawer();
+
+            const familyBtn = drawer.querySelectorAll('.item > .itemBtn')[fIdx];
+            const speciesBtn = drawer.querySelectorAll('.sub')[fIdx]?.querySelectorAll('.subBtn')[aIdx];
+            if (!familyBtn || !speciesBtn) return;
+
+            if (!familyBtn.classList.contains("open")) {
+                familyBtn.classList.add("open");
+                familyBtn.nextElementSibling?.classList.add("open");
+            }
+            drawer.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+            speciesBtn.classList.add("open");
+            speciesBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+            const family = familiesData[fIdx];
+            const animal = family.animals[aIdx];
+            selectedAnimalId = animal.id;
+
+            if (hasOverlaysFor(animal.id)) {
+                hideOtherOverlays(animal.id);
+            }
+
+            openAnimalCard(animal, family);
+        }
+
+        //Правая шторка
+        const STATUS_NAMES = {
+            CR: "On the verge of extinction", EN: "Endangered", VU: "Vulnerable",
+            NT: "Near threatened", LC: "Least concern",
+            DD: "Data deficient", EX: "Extinct", EW: "Extinct in the wild"
+        };
+        function statusWithName(status) {
+            const code = String(status || "").trim().toUpperCase();
+            const name = STATUS_NAMES[code];
+            return name ? `${esc(status)} (${name})` : esc(status);
+        }
+
+        function openAnimalCard(animal, family) {
+            const right = document.getElementById('drawerRight');
+            document.getElementById('rightContent').innerHTML = animalCardHtml(animal, family);
+            right.classList.add('open');
+
+            const closeBtn = document.getElementById('closeRightBtn');
+            if (closeBtn) {
+                closeBtn.onclick = () => {
+                    selectedAnimalId = null;
+                    showAllOverlays();//в случае фигни, убрать эту строку
+                    closeRightDrawer();
+                    document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+                    document.getElementById('moreAboutSection').classList.remove('open');
+                };
+            }
+
+            renderMoreAbout(animal);
+        }
+
+        function animalCardHtml(animal, family) {
+            const desc = animal.description || "";
+            const color = animalColors[animal.id];
+            const dot = color ? ` <span class="species-dot" style="--c:${color}"></span>` : "";
+            const img = animal.image_url
+                ? `<img class="animal-img" src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">`
+                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">No image</div>`;
+
+            return `
+                <div class="animal-card">
+                    <button class="closeBtn" id="closeRightBtn" aria-label="Close">✖</button>
+                    ${img}
+                    <div class="animal-info">
+                        <h2>${esc(animal.scientific_name)}${dot}</h2>
+                        <p><b>Family:</b> ${esc(family.family)}</p>
+                        <p><b>Order:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
+                        <p><b>Status:</b> ${statusWithName(animal.status)}</p>
+                        <p>${esc(desc)}</p>
+                        <p>
+                            <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
+                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
+                        </p>
+                    </div>
+                </div>`;
+        }
+
+        function closeRightDrawer() {
+            document.getElementById('drawerRight').classList.remove('open');
+            document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+        }
+
+        //More About
+        function asList(value) {
+            if (value == null) return null;
+            if (Array.isArray(value)) return value.filter(Boolean);
+            if (typeof value === "string") {
+                try {
+                    const parsed = JSON.parse(value);
+                    if (Array.isArray(parsed)) return parsed.filter(Boolean);
+                } catch {  }
+                return value.trim() ? [value] : null;
+            }
+            return [value];
+        }
+
+        //список ма
+        function renderListBlock(title, value, { noBullets = false } = {}) {
+            const list = asList(value);
+            if (!list || list.length === 0) return "";
+            const cls = noBullets ? ' class="no-bullets"' : '';
+            return `
+                <div class="ma-section">
+                    <h3>${title}</h3>
+                    <ul${cls}>${list.map(item => `<li>${esc(item)}</li>`).join("")}</ul>
+                </div>`;
+        }
+
+        //Рендер ма
+        function renderMoreAbout(animal) {
+            const sec = document.getElementById('moreAboutSection');
+            const content = document.getElementById('moreAboutContent');
+
+            if (!animal) {
+                sec.classList.remove('open');
+                return;
+            }
+
+            const habitatNames = asList(animal.habitat);
+            const habitatText  = animal.habitat_desc || "";
+
+            const habitatHtml = `
+                ${habitatText ? `<div class="habitat-desc">${esc(habitatText)}</div>` : ""}
+                ${habitatNames?.length
+                    ? `<ul class="habitat-list">${habitatNames.map(item => `<li>${esc(item)}</li>`).join("")}</ul>`
+                    : ""}
+            `;
+
+            const habitatImgs = animal.habitat_url_img
+                ? `<div class="ma-habitat-img-wrap">
+                       <a href="${esc(animal.habitat_url_img)}" target="_blank">
+                           <img src="${esc(animal.habitat_url_img)}" alt="habitat">
+                       </a>
+                   </div>`
+                : "";
+
+            const reasonsBlock  = renderListBlock("Reasons", animal.reasons);
+            const saveBlock     = renderListBlock("How to Save", animal.how_to_save);
+            const factsBlock    = renderListBlock("Interesting Facts", animal.facts, { noBullets: true });
+
+            const lineAfterReasons = (reasonsBlock && (saveBlock || factsBlock)) ? '<div class="ma-thin-line"></div>' : '';
+            const lineAfterSave    = (saveBlock && factsBlock) ? '<div class="ma-thin-line"></div>' : '';
+
+            content.innerHTML = `
+            <div class="ma-section ma-population">
+                <h3>Population</h3>
+                <p>${animal.population != null ? esc(animal.population) : "—"}</p>
+            </div>
+            <div class="ma-thin-line"></div>
+
+            <div class="ma-section">
+                <h3>Measures protect</h3>
+                <p>${animal.measures_protect ? esc(animal.measures_protect) : "—"}</p>
+            </div>
+            <div class="ma-thin-line"></div>
+
+            <div class="ma-section">
+                <h3>Habitat</h3>
+                <div class="ma-habitat">
+                    <div class="ma-habitat-text">
+                        ${habitatHtml}
+                    </div>
+                    ${habitatImgs}
+                </div>
+            </div>
+            <div class="ma-thin-line"></div>
+
+            ${reasonsBlock}
+            ${lineAfterReasons}
+            ${saveBlock}
+            ${lineAfterSave}
+            ${factsBlock}
+        `;
+            sec.classList.add('open');
+        }
+
+        //Тема
+        const themeBtn = document.getElementById('themeBtn');
+        themeBtn.addEventListener('click', () => {
+            const isDark = document.body.classList.toggle('dark');
+            themeBtn.textContent = isDark ? '☽' : '☀';
+        });
+
+        //обработчики таймлайна
+        document.getElementById('tlPlay').addEventListener('click', () => {
+            if (timelinePlaying) pauseTimeline();
+            else playTimeline();
+        });
+        document.getElementById('tlReset').addEventListener('click', resetTimeline);
+        document.getElementById('tlSlider').addEventListener('input', (e) => {
+            const target = Math.floor((+e.target.value / 100) * timelinePending.length);
+            pauseTimeline();
+            clearMap();
+            timelineIndex = 0;
+            while (timelineIndex < target) showNextTimelineStep();
+        });
+
+        loadMenu();
     </script>
+
     <script async defer
-        src="https://maps.googleapis.com/maps/api/js?key=ТВОЙ_КЛЮЧ&loading=async&callback=initMap">
+        src="https://maps.googleapis.com/maps/api/js?key={{GOOGLE_MAPS_KEY}}&loading=async&callback=initMap">
     </script>
 </body>
 </html>
