@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -7,6 +8,19 @@ DB_PATH = Path(__file__).parent / "data.db"
 CACHE_DAYS = 7
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS animals (
+    id INTEGER PRIMARY KEY,
+    scientific_name TEXT NOT NULL UNIQUE,
+    movebank_name TEXT,
+    status TEXT,
+    iucn_url TEXT,
+    wikipedia_url TEXT,
+    image_url TEXT,
+    description TEXT,
+    "group_Name" TEXT,
+    family_spec TEXT
+);
+
 CREATE TABLE IF NOT EXISTS points (
     id INTEGER PRIMARY KEY,
     animal_id INTEGER NOT NULL REFERENCES animals(id),
@@ -207,6 +221,83 @@ def points_of_animal(animal_id, get_client):
     return [dict(r) for r in rows], error
 
 
+def _to_json(value):
+    if value is None:
+        return None
+    return json.dumps(value, ensure_ascii=False)
+
+
+def reset_backfill_flag():
+    con = connect()
+    with con:
+        con.execute("DELETE FROM meta WHERE key = 'animal_backfill_done'")
+    con.close()
+
+
+def backfill_animal_data():
+    con = connect()
+
+    done = con.execute(
+        "SELECT value FROM meta WHERE key = 'animal_backfill_done'"
+    ).fetchone()
+    if done and done["value"] == "1":
+        con.close()
+        print("[backfill] already done, skipping")
+        return
+
+    ids = [r["id"] for r in con.execute("SELECT id FROM animals ORDER BY id").fetchall()]
+    if len(ids) != len(FAMILY_SPEC):
+        con.close()
+        raise RuntimeError(
+            f"Number of animals ({len(ids)}) does not match FAMILY_SPEC ({len(FAMILY_SPEC)})"
+        )
+
+    with con:
+        for i, animal_id in enumerate(ids):
+            con.execute(
+                "UPDATE animals SET family_spec = ? WHERE id = ?",
+                (FAMILY_SPEC[i], animal_id),
+            )
+
+        for i, animal_id in enumerate(ids):
+            con.execute(
+                """
+                INSERT INTO animal_desc
+                    (animal_id, population, measures_protect, habitat_desc,
+                     habitat, habitat_url_img, facts, reasons, how_to_save)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(animal_id) DO UPDATE SET
+                    population       = excluded.population,
+                    measures_protect = excluded.measures_protect,
+                    habitat_desc     = excluded.habitat_desc,
+                    habitat          = excluded.habitat,
+                    habitat_url_img  = excluded.habitat_url_img,
+                    facts            = excluded.facts,
+                    reasons          = excluded.reasons,
+                    how_to_save      = excluded.how_to_save
+                """,
+                (
+                    animal_id,
+                    POPULATION[i],
+                    MEASURES_PROTECT[i],
+                    HABITAT_DESC[i],
+                    _to_json(HABITAT[i]),
+                    HABITAT_URL_IMG[i],
+                    _to_json(FACTS[i]),
+                    _to_json(REASONS[i]),
+                    _to_json(HOWTOSAVE[i]),
+                ),
+            )
+
+        con.execute(
+            "INSERT INTO meta (key, value) VALUES ('animal_backfill_done', '1') "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+        )
+
+    con.close()
+    print(f"[backfill] filled animal_desc for {len(ids)} animals")
+
+
 FAMILY_SPEC = ["Baleen Whales","Baleen Whales","Toothed Whales","Toothed Whales","Eared Seals","Eared Seals","Baleen Whales","Baleen Whales","Toothed Whales","True Seals","Otters","Baleen Whales","Otters","Otters","Otters","Toothed Whales","Eared Seals","Toothed Whales","Toothed Whales","Eared Seals","Toothed Whales","Eared Seals","Otters","Baleen Whales","Eared Seals","Sirenians","Even-toed Ungulates","Otters","True Seals","True Seals","True Seals","Toothed Whales","Walruses","Toothed Whales","Toothed Whales","Toothed Whales","Toothed Whales","Toothed Whales","Sirenians","Sirenians","Bears","Sea Turtles","Albatrosses","Penguins","Auks","Storks","Cranes","Petrels","Sharks","Albatrosses","Ducks, Geese and Swans","Sea Turtles","Ducks, Geese and Swans","Albatrosses","Penguins","Auks","Frigatebirds","Cranes","Sandpipers","Ducks, Geese and Swans","Plovers","Ducks, Geese and Swans","Petrels","Petrels","Petrels","Gulls","Penguins","Sandpipers","Vultures"]
 
 POPULATION = ["~51","~380","~10","~3000","~9300","~6200000","~45000","~25000","~14849","~675000","~107000","~35","~2000","~50","~230","~1164","~14730","~1426","~6000","~10000","~10000","~10600","~5000","~100000","~1100000","~120000","~87000","~20000","~700000","~970","~1600","~2000","~112500","~10000","~845000","~42000","~5700","~9500","~11300","~10000","~30689","~40000","~19230","~476000","~400000","~7500","~400","~4000","~2065","~192000","~780000","~80000","~6750000","~12000","~63000","~13700000","~30750","~4150","~270000","~389000","~2450000","~47000","~4700000","~389000","~65000","~4400000","~23800","~650000","~10000"]
@@ -232,75 +323,31 @@ REASONS = [["Shipping: collisions with vessels and noise pollution from engines 
 HOWTOSAVE = [["Strictly enforce vessel speed limits (10 knots or less) and nighttime closures in Rice's whale habitat, especially for oil and gas industry vessels [citation:26].","Implement mandatory observer programs and distance requirements (500m) for all vessel traffic in the northeastern Gulf of Mexico [citation:26].","Support Deepwater Horizon restoration projects that address lingering oil contamination and prey base recovery [citation:26].","Reduce ocean noise from seismic airguns and shipping through seasonal restrictions and alternative technologies .","Expand critical habitat designations to cover the full known range of the species and enforce fisheries gear modifications ."],["Fully eliminate entanglement risk by implementing ropeless fishing gear and seasonal closures in areas where right whales migrate [citation:17].","Enforce mandatory vessel speed restrictions (10 knots or less) in Seasonal Management Areas and expand dynamic speed zones when whales are detected [citation:27].","Support prey abundance recovery by protecting copepod-rich foraging habitats in the Gulf of Maine and Canadian waters [citation:17].","Fund enforcement and monitoring to ensure compliance with the Atlantic Large Whale Take Reduction Plan [citation:27].","Invest in acoustic monitoring and aerial surveys to detect whales in near real-time and trigger protective measures."],["Eliminate gillnets from the Upper Gulf of California through a full transition to vaquita-safe fishing gear, with direct financial and technical support for fishing communities [citation:28].","Expand enforcement and surveillance beyond the Zero Tolerance Area to cover the entire known vaquita range [citation:18][citation:28].","Compensate fishers for lost income during the transition period and provide alternative livelihood programs [citation:28].","Support community-led monitoring and acoustic detection programs to track remaining individuals [citation:18].","Maintain and expand the gillnet ban with stronger penalties for illegal fishing."],["Transition artisanal gillnet fisheries to alternative gear to eliminate bycatch, the primary threat across the species' range [citation:19].","Enforce CITES Appendix I trade restrictions and ESA protections to prevent deliberate capture [citation:19].","Regulate coastal development and anthropogenic noise in shallow nearshore habitats [citation:19].","Conduct population surveys across West African range states to establish baseline abundance and distribution.","Engage local fishing communities in bycatch mitigation and alternative livelihood programs."],["Implement invasive species control and prevention programs on Galápagos Islands to protect breeding sites [citation:20].","Reduce El Niño impacts through habitat restoration and prey base monitoring [citation:20].","Enforce fishing regulations and reduce bycatch in artisanal fisheries throughout the Galápagos Marine Reserve [citation:20].","Maintain strict tourism regulations and distance requirements at breeding colonies.","Support long-term monitoring programs to track population trends and respond to declines."],["Implement ecosystem-based management of krill fisheries to ensure prey availability for Antarctic fur seals [citation:21].","Reduce bycatch in commercial fisheries through gear modifications and observer programs [citation:21].","Control invasive species and disease outbreaks at breeding colonies on subantarctic islands [citation:21].","Monitor climate-driven habitat shifts and adjust protected area boundaries accordingly [citation:21].","Enforce hunting bans and international trade controls under CITES."],["Maintain and strengthen the international ban on commercial whaling [citation:22].","Reduce vessel strike risk through speed limits and routing measures in key feeding areas [citation:22].","Mitigate bycatch in fishing gear and reduce plastic debris ingestion [citation:22].","Establish marine protected areas in high seas under the High Seas Treaty to safeguard migration routes and feeding grounds [citation:22].","Support population monitoring in understudied regions, especially the Southern Hemisphere."],["Enforce vessel speed limits and routing measures in areas of high whale abundance [citation:23].","Reduce entanglement risk through gear modifications and seasonal closures in key feeding areas [citation:23].","Implement noise reduction measures for shipping and seismic exploration [citation:23].","Maintain the international ban on commercial whaling and enforce CITES protections [citation:23].","Designate and protect critical feeding and migration habitats through multinational agreements [citation:23]."],["Eliminate gillnet and trawl bycatch through gear restrictions and seasonal closures in Hector's dolphin habitat .","Expand and enforce the Maui dolphin sanctuary and protected areas off New Zealand's North Island .","Implement observer programs and electronic monitoring to document and reduce bycatch .","Support alternative fishing gear development and fisher compensation programs.","Enforce speed limits and reduce vessel disturbance in coastal habitats."],["Reduce hunting pressure through enforcement of harvest management plans and international trade controls [citation:25].","Mitigate bycatch in commercial fisheries through gear modifications [citation:25].","Monitor and manage the impacts of climate change on sea ice habitat [citation:25].","Protect breeding and molting habitats from industrial disturbance [citation:25].","Conduct population surveys to establish current abundance and trends."],["Protect and restore kelp forest ecosystems through urchin control and water quality regulations.","Reduce entanglement in fishing gear and oil spill risk in coastal habitats.","Enforce legal protections under the Marine Mammal Protection Act and international treaties.","Support reintroduction programs in areas where the species has been extirpated.","Engage coastal communities in monitoring and stewardship programs."],["Maintain and strengthen the international ban on commercial whaling.","Reduce vessel strikes through speed limits and routing measures in key habitat.","Implement bycatch mitigation measures in gillnet and trap fisheries.","Protect critical feeding and breeding habitats through marine protected areas.","Support genetic research to clarify population structure and inform management."],["Establish and enforce marine protected areas along the Peruvian and Chilean coast to protect key habitats.","Reduce bycatch in gillnet and trawl fisheries through gear modifications and spatial closures.","Regulate guano harvesting to minimize disturbance at breeding colonies.","Monitor El Niño impacts and implement adaptive management responses.","Engage local fishing communities in conservation planning and alternative livelihood programs."],["Protect breeding and foraging habitats through designation of protected areas.","Reduce prey competition with commercial fisheries through catch limits.","Implement anti-poaching patrols and enforce hunting bans.","Monitor and control disease outbreaks at breeding sites.","Conduct population surveys to establish abundance and distribution."],["Reduce bycatch in commercial and artisanal gillnet fisheries through gear modifications [citation:29].","Enforce CITES Appendix I trade controls and ESA protections [citation:19].","Regulate coastal development and noise pollution in shallow nearshore habitats [citation:19].","Engage range states in cooperative conservation planning and monitoring.","Support alternative livelihood programs for coastal communities."],["Reduce bycatch in longline and gillnet fisheries through gear modifications and observer programs.","Conduct population surveys to establish abundance and distribution in poorly studied areas.","Protect deep-water habitats from noise and industrial disturbance.","Enforce international trade controls for beaked whale products.","Support stranding network capacity for necropsies and data collection."],["Enforce fishing regulations and reduce bycatch in gillnet and trawl fisheries.","Protect breeding colonies from human disturbance and coastal development.","Monitor and mitigate the impacts of climate change on prey availability.","Conduct regular population surveys to track trends.","Engage local communities in conservation and monitoring programs."],["Eliminate gillnet bycatch, the primary threat, through gear modifications and seasonal closures.","Enforce fishing regulations and establish protected areas in key habitat.","Reduce vessel traffic disturbance and regulate coastal development.","Monitor population trends and conduct surveys in understudied areas.","Engage fishing communities in bycatch mitigation and alternative gear testing."],["Protect critical habitats through marine protected areas and fisheries closures.","Reduce bycatch in gillnet and trawl fisheries.","Monitor and mitigate the impacts of coastal development and pollution.","Conduct population surveys to establish abundance and distribution.","Enforce existing regulations and strengthen penalties for illegal fishing."],["Eliminate gillnet bycatch through gear restrictions and spatial closures in key habitat [citation:19].","Enforce CITES Appendix I trade controls and ESA protections [citation:19].","Regulate coastal development and noise pollution in shallow nearshore habitats [citation:19].","Conduct surveys across the species' range to establish baseline abundance.","Engage fishing communities in bycatch mitigation programs."],["Implement predator eradication programs (cats, rats) on breeding islands.","Protect breeding colonies from human disturbance and coastal development.","Reduce bycatch in commercial fisheries through gear modifications.","Monitor population trends and conduct surveys at breeding sites.","Enforce legal protections under national and international law."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications.","Protect and restore coastal habitats from development and pollution.","Monitor population trends and conduct surveys in understudied regions.","Engage fishing communities in conservation planning.","Enforce existing regulations for coastal zone management."],
 ["Implement strict fishing regulations and protected areas to reduce bycatch.","Monitor and manage the impacts of climate change on prey distribution.","Reduce vessel traffic disturbance in key habitats.","Conduct regular population surveys to track abundance and distribution.","Engage local communities in monitoring and conservation programs."],["Reduce bycatch in gillnet and longline fisheries through gear modifications and observer programs.","Protect deep-water habitats from noise and industrial disturbance.","Conduct surveys to establish population structure and abundance.","Enforce international trade controls for beaked whale products.","Support stranding network capacity for data collection."],["Implement strict fisheries closures to protect critical habitat and prey base.","Enforce existing protections and strengthen penalties for illegal fishing.","Monitor and mitigate the impacts of coastal development on nesting beaches [citation:1].","Conduct regular population surveys to track trends.","Engage local communities in conservation and alternative livelihood programs."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications and spatial closures.","Protect and restore coastal and estuarine habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Enforce existing fishing regulations and strengthen penalties for illegal fishing.","Engage fishing communities in bycatch mitigation programs."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications and observer programs.","Protect breeding and molting habitats from human disturbance and coastal development.","Monitor and manage the impacts of climate change on sea ice and prey availability.","Enforce existing protections and strengthen penalties for illegal hunting.","Conduct population surveys to establish abundance and distribution."],["Reduce bycatch in gillnet and longline fisheries through gear modifications.","Enforce CITES Appendix I trade controls and ESA protections.","Monitor population trends and conduct surveys in understudied areas.","Engage fishing communities in bycatch mitigation programs.","Support stranding network capacity for data collection."],["Implement fishing regulations and gear restrictions to reduce bycatch.","Protect and restore wetland and coastal habitats from development.","Monitor population trends and conduct surveys in understudied areas.","Enforce existing regulations and strengthen penalties for illegal fishing.","Engage local communities in conservation and monitoring programs."],["Conduct population surveys and genetic studies to establish population structure.","Reduce bycatch in gillnet and longline fisheries through gear modifications.","Protect critical habitats from industrial disturbance and pollution.","Enforce international trade controls for beaked whale products.","Support stranding network capacity for data collection and necropsies."],["Implement strict fishing regulations and marine protected areas to protect critical habitat.","Enforce existing protections and strengthen penalties for illegal fishing.","Monitor and mitigate the impacts of coastal development and pollution.","Conduct regular population surveys to track trends.","Engage local communities in conservation and alternative livelihood programs."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications and spatial closures.","Protect and restore coastal and estuarine habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Enforce existing fishing regulations and strengthen penalties for illegal fishing.","Engage fishing communities in bycatch mitigation programs."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications and observer programs.","Protect and restore coastal habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Engage fishing communities in conservation and alternative livelihood programs.","Support regional cooperation for transboundary conservation."],["Implement strict fishing regulations and marine protected areas to protect critical habitat.","Enforce existing protections and strengthen penalties for illegal fishing.","Monitor and mitigate the impacts of coastal development and pollution.","Conduct regular population surveys to track trends.","Engage local communities in conservation and monitoring programs."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications and spatial closures.","Protect and restore coastal habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Engage fishing communities in bycatch mitigation programs.","Support regional cooperation for transboundary conservation."],["Protect and restore seagrass beds and mangrove habitats through marine protected areas.","Reduce vessel strikes through speed limits and routing measures in key habitat.","Regulate coastal development and water quality to prevent habitat degradation.","Monitor population trends and conduct surveys in understudied areas.","Engage local communities in conservation and alternative livelihood programs."],["Protect and restore mangrove and seagrass habitats through marine protected areas.","Reduce bycatch in gillnet fisheries through gear modifications.","Regulate coastal development and water quality to prevent habitat degradation.","Monitor population trends and conduct surveys in understudied areas.","Engage local communities in conservation and monitoring programs."],["Protect and restore seagrass beds and mangrove habitats through marine protected areas.","Reduce vessel strikes through speed limits and routing measures in key habitat.","Regulate coastal development and water quality to prevent habitat degradation.","Monitor population trends and conduct surveys in understudied areas.","Engage local communities in conservation and alternative livelihood programs."],["Reduce greenhouse gas emissions to slow Arctic warming and sea ice loss [citation:13].","Protect critical denning and feeding habitats through protected areas and land-use planning [citation:6].","Enforce hunting regulations and international trade controls [citation:6].","Monitor population trends and conduct surveys across the Arctic range.","Reduce human-bear conflicts through community-based deterrent programs and waste management."],["Protect nesting beaches from coastal development and artificial lighting [citation:1][citation:7].","Reduce bycatch in gillnet and longline fisheries through gear modifications (TEDs, circle hooks, fish bait) [citation:3][citation:9].","Enforce bans on illegal take and trade of turtle products [citation:7].","Engage local communities in beach patrols and nest protection programs [citation:1].","Implement lighting regulations to prevent hatchling disorientation [citation:7]."],["Protect nesting colonies from human disturbance and coastal development.","Reduce bycatch in longline and gillnet fisheries through gear modifications.","Implement predator control programs (rats, cats) at breeding sites.","Monitor population trends and conduct surveys at breeding colonies.","Engage local communities in conservation and monitoring programs."],["Reduce greenhouse gas emissions to slow Antarctic warming and sea ice loss [citation:13].","Protect critical breeding and foraging habitats through marine protected areas.","Reduce bycatch in commercial fisheries through gear modifications and observer programs.","Monitor population trends and conduct surveys at breeding colonies.","Engage international partners in cooperative conservation planning."],["Protect nesting forests from logging and development.","Reduce bycatch in gillnet fisheries through gear modifications.","Monitor population trends and conduct surveys at breeding sites.","Engage local communities and indigenous peoples in conservation planning.","Implement oil spill response plans for coastal waters."],["Protect and restore wetland habitats through protected areas and water management [citation:1].","Reduce collisions with power lines through line marking and rerouting [citation:7].","Engage local communities in conservation and monitoring programs.","Monitor population trends and conduct surveys at breeding and wintering sites.","Implement captive breeding and reintroduction programs where appropriate."],["Protect breeding colonies from human disturbance and coastal development.","Implement predator control programs (rats, cats, mongoose) at breeding sites.","Reduce bycatch in longline and gillnet fisheries through gear modifications.","Monitor population trends and conduct surveys at breeding colonies.","Engage local communities in conservation and monitoring programs."],["Implement strict fisheries regulations and marine protected areas to protect critical habitat [citation:11].","Reduce bycatch in gillnet and longline fisheries through gear modifications .","Protect aggregation sites from vessel disturbance and tourism pressure.","Enforce international trade controls for shark products .","Engage local communities in conservation and alternative livelihood programs."],["Reduce bycatch in longline fisheries through gear modifications (fish bait, circle hooks) and observer programs.","Implement predator control programs (rats, cats, mice) at breeding colonies [citation:10].","Protect foraging habitats from industrial disturbance and pollution.","Monitor population trends and conduct surveys at breeding colonies.","Engage international partners in cooperative conservation planning."],["Implement strict fishing regulations and marine protected areas to reduce bycatch .","Enforce existing protections and strengthen penalties for illegal hunting.","Protect and restore wetland habitats from development and pollution.","Monitor population trends and conduct surveys at breeding and wintering sites.","Engage local communities in conservation and monitoring programs."],["Protect nesting beaches from coastal development and artificial lighting [citation:7].","Reduce bycatch in gillnet and longline fisheries through gear modifications (TEDs, circle hooks, fish bait) [citation:3][citation:9].","Enforce bans on illegal take and trade of turtle products [citation:7].","Engage local communities in beach patrols and nest protection programs [citation:1].","Implement lighting regulations to prevent hatchling disorientation [citation:7]."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications.","Protect and restore coastal and wetland habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Enforce existing hunting regulations and strengthen penalties for illegal take.","Engage local communities in conservation and monitoring programs."],["Reduce bycatch in longline and trawl fisheries through gear modifications and observer programs.","Implement predator control programs (rats, cats, mice) at breeding colonies [citation:10].","Protect foraging habitats from industrial disturbance and pollution.","Monitor population trends and conduct surveys at breeding colonies.","Engage international partners in cooperative conservation planning."],["Implement strict fishing regulations and marine protected areas to reduce bycatch.","Eradicate invasive predators (mice, rats) at breeding colonies to protect chicks and adults [citation:10].","Protect foraging habitats from industrial disturbance and pollution.","Monitor population trends and conduct surveys at breeding colonies.","Engage international partners in cooperative conservation planning."],["Implement strict fishing regulations and marine protected areas to reduce bycatch.","Enforce existing protections and strengthen penalties for illegal hunting.","Protect and restore wetland habitats from development and pollution.","Monitor population trends and conduct surveys at breeding and wintering sites.","Engage local communities in conservation and monitoring programs."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications.","Protect and restore coastal wetland habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Enforce existing hunting regulations and strengthen penalties for illegal take.","Engage local communities in conservation and monitoring programs."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications.","Protect and restore coastal habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Engage local communities in conservation and monitoring programs.","Support regional cooperation for transboundary conservation."],["Implement strict fishing regulations and marine protected areas to reduce bycatch.","Protect and restore coastal and wetland habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Enforce existing hunting regulations and strengthen penalties for illegal take.","Engage local communities in conservation and monitoring programs."],["Implement strict fisheries regulations and marine protected areas to protect critical habitat.","Reduce bycatch in gillnet and longline fisheries through gear modifications.","Protect breeding colonies from human disturbance and coastal development.","Monitor population trends and conduct surveys at breeding sites.","Engage local communities in conservation and alternative livelihood programs."],["Implement strict fisheries regulations and marine protected areas to protect critical habitat.","Reduce bycatch in gillnet and longline fisheries through gear modifications.","Protect breeding colonies from human disturbance and coastal development.","Monitor population trends and conduct surveys at breeding sites.","Engage local communities in conservation and alternative livelihood programs."],["Reduce bycatch in longline and gillnet fisheries through gear modifications.","Implement predator control programs (rats, cats) at breeding colonies.","Protect foraging habitats from industrial disturbance and pollution.","Monitor population trends and conduct surveys at breeding colonies.","Engage international partners in cooperative conservation planning."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications and observer programs.","Protect nesting beaches and coastal habitats from development and pollution.","Monitor population trends and conduct surveys at breeding colonies.","Engage local fishing communities in bycatch mitigation programs.","Enforce existing regulations and strengthen penalties for illegal fishing."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications.","Protect and restore coastal and wetland habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Engage local communities in conservation and monitoring programs.","Support regional cooperation for transboundary conservation."],["Reduce bycatch in gillnet and trawl fisheries through gear modifications.","Protect and restore coastal and wetland habitats from development and pollution.","Monitor population trends and conduct surveys in understudied areas.","Engage local communities in conservation and monitoring programs.","Support regional cooperation for transboundary conservation."],["Reduce bycatch in gillnet and longline fisheries through gear modifications and observer programs.","Implement predator control programs (rats, cats) at breeding colonies.","Protect foraging habitats from industrial disturbance and pollution.","Monitor population trends and conduct surveys at breeding colonies.","Engage international partners in cooperative conservation planning."],["Enforce anti-poaching patrols and strengthen penalties for illegal hunting.","Reduce human-wildlife conflict through community-based deterrent programs.","Prevent lead poisoning by banning lead ammunition and promoting non-toxic alternatives.","Protect nesting and roosting sites from human disturbance and development.","Engage local communities in conservation and monitoring programs."]]
 
-def _to_json(value):
-    if value is None:
-        return None
-    return json.dumps(value, ensure_ascii=False)
 
 
-def backfill_animal_data():
-    con = connect()
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "init"
 
-    done = con.execute(
-        "SELECT value FROM meta WHERE key = 'animal_backfill_done'"
-    ).fetchone()
-    if done and done["value"] == "1":
+    if cmd == "init":
+        init_db()
+        print("DB initialized")
+
+    elif cmd == "backfill":
+        init_db()
+        backfill_animal_data()
+
+    elif cmd == "reset-backfill":
+        reset_backfill_flag()
+        print("backfill flag reset")
+
+    elif cmd == "status":
+        con = connect()
+        print("animals:", con.execute("SELECT COUNT(*) FROM animals").fetchone()[0])
+        print("animal_desc:", con.execute("SELECT COUNT(*) FROM animal_desc").fetchone()[0])
+        print("meta:", [dict(r) for r in con.execute("SELECT * FROM meta").fetchall()])
         con.close()
-        return
 
-    ids = [r["id"] for r in con.execute("SELECT id FROM animals ORDER BY id").fetchall()]
-    if len(ids) != len(FAMILY_SPEC):
-        con.close()
-        raise RuntimeError(
-            f"Number of animals ({len(ids)}) does not match FAMILY_SPEC ({len(FAMILY_SPEC)})"
-        )
-    with con:
-        for i, animal_id in enumerate(ids):
-            con.execute(
-                "UPDATE animals SET family_spec = ? WHERE id = ?",
-                (FAMILY_SPEC[i], animal_id),
-            )
-
-        for i, animal_id in enumerate(ids):
-            con.execute(
-                """
-                INSERT INTO animal_desc
-                    (animal_id, population, measures_protect, habitat_desc,
-                    habitat, habitat_url_img, facts, reasons, how_to_save)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(animal_id) DO UPDATE SET
-                    population       = excluded.population,
-                    measures_protect = excluded.measures_protect,
-                    habitat_desc     = excluded.habitat_desc,
-                    habitat          = excluded.habitat,
-                    habitat_url_img  = excluded.habitat_url_img,
-                    facts            = excluded.facts,
-                    reasons          = excluded.reasons,
-                    how_to_save      = excluded.how_to_save
-                """,
-                (
-                    animal_id,
-                    POPULATION[i],
-                    MEASURES_PROTECT[i],
-                    HABITAT_DESC[i],
-                    _to_json(HABITAT[i]),
-                    HABITAT_URL_IMG[i],
-                    _to_json(FACTS[i]),
-                    _to_json(REASONS[i]),
-                    _to_json(HOWTOSAVE[i])
-                ),
-            )
-
-        con.execute(
-            "INSERT INTO meta (key, value) VALUES ('animal_backfill_done', '1') "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value"
-        )
-
-    con.close()
-
-
-def reset_backfill_flag():
-    con = connect()
-    with con:
-        con.execute("DELETE FROM meta WHERE key = 'animal_backfill_done'")
-    con.close()
+    else:
+        print(f"Unknown command: {cmd}")
+        print("Usage: python db.py [init|backfill|reset-backfill|status]")
+        sys.exit(1)
