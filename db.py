@@ -39,15 +39,6 @@ CREATE TABLE IF NOT EXISTS fetch_log (
     fetched_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS family_facts (
-    family TEXT PRIMARY KEY,
-    species_total INTEGER NOT NULL,
-    threats_assessed INTEGER NOT NULL,
-    threats_json TEXT NOT NULL,
-    actions_assessed INTEGER NOT NULL,
-    actions_json TEXT NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS animal_desc (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     animal_id INTEGER NOT NULL UNIQUE REFERENCES animals(id),
@@ -91,24 +82,6 @@ def families():
     rows = con.execute('SELECT DISTINCT "group_Name" AS family FROM animals ORDER BY 1').fetchall()
     con.close()
     return [r["family"] for r in rows]
-
-
-def family_info(family):
-    con = connect()
-    r = con.execute("SELECT * FROM family_facts WHERE family = ?", (family,)).fetchone()
-    con.close()
-    if r is None:
-        return None
-    return {
-        "family": r["family"],
-        "species_total": r["species_total"],
-        "threats_assessed": r["threats_assessed"],
-        "threats": json.loads(r["threats_json"]),
-        "actions_assessed": r["actions_assessed"],
-        "actions": json.loads(r["actions_json"]),
-        "source": "IUCN Red List of Threatened Species, https://www.iucnredlist.org "
-                  "(The data has been downloaded. 21.11.2026)",
-    }
 
 
 def _json_or_none(value):
