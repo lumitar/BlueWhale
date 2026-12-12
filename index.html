@@ -720,12 +720,14 @@
             const token = ++loadToken;
             clearMap();
 
+            //Таймлайн: сброс
             timelinePending = [];
             timelineIndex = 0;
             timelineTotal = 0;
             pauseTimeline();
             updateTimelineUi();
 
+            //Фильтр: сброс
             for (const k in animalTracks) delete animalTracks[k];
             selectedAnimalId = null;
 
@@ -764,6 +766,7 @@
             }
             await Promise.all(Array.from({ length: PARALLEL }, worker));
             if (token !== loadToken) return;
+
             rebuildTimeline(null);
 
             statusEl.textContent = shown === 0
@@ -801,29 +804,51 @@
             return el;
         }
 
-        function drawAnimal(animal, points, color, bounds) {
-            animalColors[animal.id] = color;
+        function rebuildTimeline(filterId = null) {
+            pauseTimeline();
+            clearMap();
 
-            const byIndividual = {};
-            points.filter(p => p.kind !== "approx")
-                  .forEach(p => (byIndividual[p.individual] ??= []).push(p));
+            timelinePending = [];
+            timelineIndex = 0;
 
-            Object.entries(byIndividual).forEach(([name, pts]) => {
-                pts.forEach((p, idx) => {
-                    timelinePending.push({
-                        type: "point",
-                        animal, color, bounds, name, point: p,
-                        isLast: idx === pts.length - 1
+            const bounds = new google.maps.LatLngBounds();
+
+            Object.values(animalTracks).forEach(({ animal, color, points }) => {
+                if (filterId != null && String(animal.id) !== String(filterId)) return;
+
+                const byIndividual = {};
+                points.filter(p => p.kind !== "approx")
+                      .forEach(p => (byIndividual[p.individual] ??= []).push(p));
+
+                Object.entries(byIndividual).forEach(([name, pts]) => {
+                    pts.forEach((p, idx) => {
+                        timelinePending.push({
+                            type: "point",
+                            animal, color, bounds, name, point: p,
+                            isLast: idx === pts.length - 1
+                        });
                     });
+                });
+
+                points.filter(p => p.kind === "approx").forEach(p => {
+                    timelinePending.push({ type: "approx", animal, color, bounds, point: p });
                 });
             });
 
-            points.filter(p => p.kind === "approx").forEach(p => {
-                timelinePending.push({ type: "approx", animal, color, bounds, point: p });
-            });
-
             timelineTotal = timelinePending.length;
+
+            if (timelinePending.length === 0) {
+                console.warn("[rebuildTimeline] nothing to show, animalTracks =", Object.keys(animalTracks).length);
+                updateTimelineUi();
+                return;
+            }
+
+            while (timelineIndex < timelinePending.length) {
+                showNextTimelineStep();
+            }
             updateTimelineUi();
+
+            if (map) map.fitBounds(bounds);
         }
 
         function showNextTimelineStep() {
@@ -872,49 +897,6 @@
 
             if (timelineIndex >= timelinePending.length) {
                 pauseTimeline();
-            }
-        }
-
-        function rebuildTimeline(filterId = null) {
-            pauseTimeline();
-            clearMap();
-
-            timelinePending = [];
-            timelineIndex = 0;
-
-            const bounds = new google.maps.LatLngBounds();
-
-            Object.values(animalTracks).forEach(({ animal, color, points }) => {
-                if (filterId != null && String(animal.id) !== String(filterId)) return;
-
-                const byIndividual = {};
-                points.filter(p => p.kind !== "approx")
-                    .forEach(p => (byIndividual[p.individual] ??= []).push(p));
-
-                Object.entries(byIndividual).forEach(([name, pts]) => {
-                    pts.forEach((p, idx) => {
-                        timelinePending.push({
-                            type: "point",
-                            animal, color, bounds, name, point: p,
-                            isLast: idx === pts.length - 1
-                        });
-                    });
-                });
-
-                points.filter(p => p.kind === "approx").forEach(p => {
-                    timelinePending.push({ type: "approx", animal, color, bounds, point: p });
-                });
-            });
-
-            timelineTotal = timelinePending.length;
-
-            while (timelineIndex < timelinePending.length) {
-                showNextTimelineStep();
-            }
-            updateTimelineUi();
-
-            if (timelinePending.length && map) {
-                map.fitBounds(bounds);
             }
         }
 
@@ -1165,7 +1147,6 @@
             if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
         });
 
-
         function selectSub(btnEl) {
             const wasActive = btnEl.classList.contains('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
@@ -1296,7 +1277,7 @@
                 try {
                     const parsed = JSON.parse(value);
                     if (Array.isArray(parsed)) return parsed.filter(Boolean);
-                } catch { /* не JSON */ }
+                } catch {  }
                 return value.trim() ? [value] : null;
             }
             return [value];
