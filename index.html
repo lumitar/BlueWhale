@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700&display=swap" rel="stylesheet">
     <style>
-        /*Светлая тема*/
+        /*Палитра*/
         :root {
             --bg-color: #4a6a94;
             --text-color: #eef1f4;
@@ -27,7 +27,7 @@
             --sub-btn-bg: #3a6fb0;
             --sub-btn-bg-hover: #2f5c94;
         }
-        /*Тёмная тема*/
+        /*Тёмная палитра*/
         body.dark {
             --bg-color: #1a1f2e;
             --text-color: #b8c8d8;
@@ -45,6 +45,7 @@
             --sub-btn-bg: #2a3040;
             --sub-btn-bg-hover: #3a4050;
         }
+        /*База*/
         body {
             margin: 0;
             background-color: var(--bg-color);
@@ -75,6 +76,7 @@
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
 
+        /*Маркер на карте*/
         .dot {
             width: 14px;
             height: 14px;
@@ -83,6 +85,7 @@
             background: var(--c);
         }
 
+        /*Карточка в InfoWindow*/
         .card { max-width: 260px; text-align: left; color: #222; font-family: sans-serif; }
         .card img { width: 100%; border-radius: 6px; }
         .card h3 { margin: 8px 0 2px; }
@@ -620,32 +623,32 @@
 <body>
     <h1>
         <img src="/whale-logo.svg" alt="Кит">
-        <span>Tracker for Red‑Book marine mammals and birds</span>
+        <span>Трекер краснокнижных морских млекопитающих</span>
     </h1>
 
-    <div id="status">Data loading…</div>
+    <div id="status">Загрузка данных…</div>
     <div id="map"></div>
 
     <div id="timelinePanel">
-        <button class="tlBtn" id="tlPlay" title="Start/Pause">▶</button>
-        <button class="tlBtn" id="tlReset" title="Reset">↺</button>
+        <button class="tlBtn" id="tlPlay" title="Запустить / пауза">▶</button>
+        <button class="tlBtn" id="tlReset" title="Сбросить">↺</button>
         <input type="range" id="tlSlider" min="0" max="100" value="0" step="0.1">
         <span id="tlLabel">0%</span>
     </div>
 
-    <button class="mainBtn" id="mainbutton" aria-label="Open menu">☰</button>
-    <button class="themeBtn" id="themeBtn" title="Change theme">☀</button>
+    <button class="mainBtn" id="mainbutton" aria-label="Открыть меню">☰</button>
+    <button class="themeBtn" id="themeBtn" title="Сменить тему">☀</button>
 
     <aside class="drawer" id="drawer">
         <div class="search-wrap">
             <div class="search-input-wrap">
-                <input type="text" class="search-input" id="searchInput" placeholder="Species search...">
-                <button class="search-clear" id="searchClear" title="Clear">✖</button>
+                <input type="text" class="search-input" id="searchInput" placeholder="Поиск видов...">
+                <button class="search-clear" id="searchClear" title="Очистить">✖</button>
             </div>
-            <button class="search-btn" id="searchBtn" title="Find">
+            <button class="search-btn" id="searchBtn" title="Найти">
                 <span class="search-ico">⌕</span>
             </button>
-            <button class="search-btn" id="filterBtn" title="Filter">
+            <button class="search-btn" id="filterBtn" title="Фильтр">
                 <span class="filter-ico">⚙</span>
             </button>
         </div>
@@ -714,6 +717,8 @@
         async function loadAnimals(url) {
             const token = ++loadToken;
             clearMap();
+
+            //Таймлайн
             timelinePending = [];
             timelineIndex = 0;
             timelineTotal = 0;
@@ -724,7 +729,7 @@
             try {
                 animals = await (await fetch(url)).json();
             } catch (e) {
-                statusEl.textContent = "The list of species could not be loaded.";
+                statusEl.textContent = "Не удалось загрузить список видов.";
                 return;
             }
 
@@ -736,7 +741,7 @@
                     if (token !== loadToken) return;
                     const i = next++;
                     const animal = animals[i];
-                    statusEl.textContent = `I’m requesting Movebank: done, ${done} out of ${animals.length}…`;
+                    statusEl.textContent = `Запрашиваю Movebank: готово ${done} из ${animals.length}…`;
 
                     try {
                         const res = await (await fetch("/api/points?animal_id=" + animal.id)).json();
@@ -754,12 +759,11 @@
             }
             await Promise.all(Array.from({ length: PARALLEL }, worker));
             if (token !== loadToken) return;
-            renderTimelineToEnd();
 
             statusEl.textContent = shown === 0
-                ? "Movebank does not have any data available for these species."
-                : `Shown types: ${shown} from ${animals.length}`;
-            if (errors) statusEl.textContent += ` (query errors: ${errors})`;
+                ? "В Movebank нет доступных данных для этих видов."
+                : `Готово к воспроизведению: видов ${shown} из ${animals.length} (нажмите ▶)`;
+            if (errors) statusEl.textContent += ` (ошибок запросов: ${errors})`;
         }
 
         function cardHtml(animal, note) {
@@ -772,7 +776,7 @@
                     ${note}
                     <p>${esc(short)}</p>
                     <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
+                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
                 </div>`;
         }
 
@@ -791,6 +795,7 @@
             return el;
         }
 
+        //Таймлайн: копим шаги вместо отрисовки
         function drawAnimal(animal, points, color, bounds) {
             animalColors[animal.id] = color;
 
@@ -816,6 +821,7 @@
             updateTimelineUi();
         }
 
+        //Таймлайн: показать один шаг
         function showNextTimelineStep() {
             if (timelineIndex >= timelinePending.length) {
                 pauseTimeline();
@@ -841,7 +847,7 @@
                 }
 
                 if (step.isLast) {
-                    const note = `<div class="note">Individual: ${esc(name)}, last point: ${esc(point.observed_at)}</div>`;
+                    const note = `<div class="note">Особь: ${esc(name)}, последняя точка: ${esc(point.observed_at)}</div>`;
                     addMarker(position, makeEl("dot", color),
                               animal.scientific_name, cardHtml(animal, note), animal.id);
                 }
@@ -849,9 +855,9 @@
                 const { animal, color, bounds, point } = step;
                 const position = { lat: point.lat, lng: point.lng };
                 bounds.extend(position);
-                const note = `<div class="note warn">Approximate location: study area
-                    «${esc(point.study_name)}» in Movebank. The data is protected by the owners,
-                    the dot indicates the location where the scientists work, not the animal.</div>`;
+                const note = `<div class="note warn">Приблизительное положение: район исследования
+                    «${esc(point.study_name)}» в Movebank. Данные закрыты владельцами,
+                    точка показывает место работы учёных, а не животного.</div>`;
                 addMarker(position, makeEl("dot", color),
                           animal.scientific_name, cardHtml(animal, note), animal.id);
             }
@@ -865,6 +871,7 @@
             }
         }
 
+        //Таймлайн: обновить UI
         function updateTimelineUi() {
             const slider = document.getElementById('tlSlider');
             const label  = document.getElementById('tlLabel');
@@ -876,26 +883,7 @@
             label.textContent = percent + "%";
         }
 
-        function renderTimelineToEnd() {
-            pauseTimeline();
-            while (timelineIndex < timelinePending.length) {
-                const step = timelinePending[timelineIndex];
-                if (step && step.bounds) {
-                    const savedFit = map.fitBounds;
-                    map.fitBounds = () => {};
-                    showNextTimelineStep();
-                    map.fitBounds = savedFit;
-                } else {
-                    showNextTimelineStep();
-                }
-            }
-            if (timelinePending.length > 0) {
-                const last = timelinePending[timelinePending.length - 1];
-                if (last.bounds) map.fitBounds(last.bounds);
-            }
-            updateTimelineUi();
-        }
-
+        //Таймлайн: запуск
         function playTimeline() {
             if (timelinePlaying) return;
             if (timelineIndex >= timelinePending.length) return;
@@ -906,29 +894,22 @@
             timelineTimer = setInterval(showNextTimelineStep, TIMELINE_STEP_MS);
         }
 
-        function playTimeline() {
-            if (timelinePlaying) return;
-            if (timelineIndex >= timelinePending.length) {
-                clearMap();
-                timelineIndex = 0;
-                updateTimelineUi();
-            }
-            if (timelinePending.length === 0) return;
-            timelinePlaying = true;
+        //Таймлайн: пауза
+        function pauseTimeline() {
+            timelinePlaying = false;
+            clearInterval(timelineTimer);
+            timelineTimer = null;
             const btnPlay = document.getElementById('tlPlay');
-            btnPlay.classList.add('active');
-            btnPlay.textContent = "❚❚";
-            timelineTimer = setInterval(showNextTimelineStep, TIMELINE_STEP_MS);
+            if (btnPlay) { btnPlay.classList.remove('active'); btnPlay.textContent = "▶"; }
         }
 
+        //Таймлайн: сброс
         function resetTimeline() {
             pauseTimeline();
             clearMap();
             timelineIndex = 0;
             updateTimelineUi();
-            if (timelinePending.length > 0) {
-                playTimeline();
-            } else if (typeof loadAnimals === "function" && map) {
+            if (typeof loadAnimals === "function" && map) {
                 loadAnimals("/api/animals");
             }
         }
@@ -953,11 +934,11 @@
             drawer.innerHTML = `
                 <div class="search-wrap">
                     <div class="search-input-wrap">
-                        <input type="text" class="search-input" id="searchInput" placeholder="Search...">
-                        <button class="search-clear" id="searchClear" title="Clear">✖</button>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Поиск видов...">
+                        <button class="search-clear" id="searchClear" title="Очистить">✖</button>
                     </div>
-                    <button class="search-btn" id="searchBtn" title="Find"><span class="search-ico">⌕</span></button>
-                    <button class="search-btn" id="filterBtn" title="Filter"><span class="filter-ico">⚙</span></button>
+                    <button class="search-btn" id="searchBtn" title="Найти"><span class="search-ico">⌕</span></button>
+                    <button class="search-btn" id="filterBtn" title="Фильтр"><span class="filter-ico">⚙</span></button>
                 </div>
                 <div class="filter-panel" id="filterPanel"></div>`;
 
@@ -1025,7 +1006,7 @@
 
             const resetBtn = document.createElement('button');
             resetBtn.className = 'filter-reset-btn';
-            resetBtn.title = 'Reset filter';
+            resetBtn.title = 'Сбросить фильтры';
             resetBtn.textContent = '✖';
             resetBtn.onclick = () => {
                 activeFilters = [];
@@ -1051,7 +1032,7 @@
 
             const applyBtn = document.createElement('button');
             applyBtn.className = 'filter-apply-btn';
-            applyBtn.textContent = 'Apply';
+            applyBtn.textContent = 'Применить';
             applyBtn.onclick = () => {
                 const checked = [];
                 panel.querySelectorAll('input[type=checkbox]:checked').forEach(cb => checked.push(cb.value));
@@ -1093,7 +1074,7 @@
             });
         }
 
-        //загрузка меню
+        //Меню: загрузка данных
         async function loadMenu() {
             if (!menuPromise) {
                 menuPromise = (async () => {
@@ -1114,19 +1095,21 @@
                     } catch (e) {
                         console.error(e);
                         menuPromise = null;
-                        drawer.innerHTML = "<p style='color:#fff'>Error.</p>";
+                        drawer.innerHTML = "<p style='color:#fff'>Ошибка.</p>";
                     }
                 })();
             }
             return menuPromise;
         }
 
+        //Меню: раскрытие семейства
         function toggleMain(btnEl) {
             btnEl.classList.toggle('open');
             const sub = btnEl.nextElementSibling;
             if (sub && sub.classList.contains('sub')) sub.classList.toggle('open');
         }
 
+        //Меню: шторка
         function toggleDrawer() {
             const isOpen = drawer.classList.toggle('open');
             btn.textContent = isOpen ? '✖' : '☰';
@@ -1137,6 +1120,7 @@
             if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
         });
 
+        //Меню: клик по виду
         function selectSub(btnEl) {
             const wasActive = btnEl.classList.contains('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
@@ -1154,6 +1138,7 @@
             }
         }
 
+        //Меню: подсветка вида при клике по маркеру
         async function highlightSpecies(animalId) {
             if (!familiesData.length) await loadMenu();
 
@@ -1185,9 +1170,9 @@
 
         //Правая шторка
         const STATUS_NAMES = {
-            CR: "On the verge of extinction", EN: "Endangered", VU: "Vulnerable",
-            NT: "Near threatened", LC: "Least concern",
-            DD: "Data deficient", EX: "Extinct", EW: "Extinct in the wild"
+            CR: "На грани исчезновения", EN: "Исчезающий", VU: "Уязвимый",
+            NT: "Близкий к уязвимому", LC: "Вызывающий наименьшие опасения",
+            DD: "Данных недостаточно", EX: "Исчез", EW: "Исчез в дикой природе"
         };
         function statusWithName(status) {
             const code = String(status || "").trim().toUpperCase();
@@ -1195,6 +1180,7 @@
             return name ? `${esc(status)} (${name})` : esc(status);
         }
 
+        //Правая шторка: открыть
         function openAnimalCard(animal, family) {
             const right = document.getElementById('drawerRight');
             document.getElementById('rightContent').innerHTML = animalCardHtml(animal, family);
@@ -1211,32 +1197,34 @@
             renderMoreAbout(animal);
         }
 
+        //Правая шторка: карточка
         function animalCardHtml(animal, family) {
             const desc = animal.description || "";
             const color = animalColors[animal.id];
             const dot = color ? ` <span class="species-dot" style="--c:${color}"></span>` : "";
             const img = animal.image_url
                 ? `<img class="animal-img" src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">`
-                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">No image</div>`;
+                : `<div class="animal-img" style="display:flex;align-items:center;justify-content:center;background:#dbe6f5;color:#357ab8;">Нет изображения</div>`;
 
             return `
                 <div class="animal-card">
-                    <button class="closeBtn" id="closeRightBtn" aria-label="Close">✖</button>
+                    <button class="closeBtn" id="closeRightBtn" aria-label="Закрыть">✖</button>
                     ${img}
                     <div class="animal-info">
                         <h2>${esc(animal.scientific_name)}${dot}</h2>
-                        <p><b>Family:</b> ${esc(family.family)}</p>
-                        <p><b>Order:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
-                        <p><b>Status:</b> ${statusWithName(animal.status)}</p>
+                        <p><b>Семейство:</b> ${esc(family.family)}</p>
+                        <p><b>Отряд:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
+                        <p><b>Статус:</b> ${statusWithName(animal.status)}</p>
                         <p>${esc(desc)}</p>
                         <p>
                             <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
+                            <a href="${esc(animal.wikipedia_url)}" target="_blank">Википедия</a>
                         </p>
                     </div>
                 </div>`;
         }
 
+        //Правая шторка: закрыть
         function closeRightDrawer() {
             document.getElementById('drawerRight').classList.remove('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
@@ -1250,13 +1238,13 @@
                 try {
                     const parsed = JSON.parse(value);
                     if (Array.isArray(parsed)) return parsed.filter(Boolean);
-                } catch {  }
+                } catch { /* не JSON */ }
                 return value.trim() ? [value] : null;
             }
             return [value];
         }
 
-        //список ма
+        //More About: список
         function renderListBlock(title, value, { noBullets = false } = {}) {
             const list = asList(value);
             if (!list || list.length === 0) return "";
@@ -1268,7 +1256,7 @@
                 </div>`;
         }
 
-        //Рендер ма
+        //More About: рендер
         function renderMoreAbout(animal) {
             const sec = document.getElementById('moreAboutSection');
             const content = document.getElementById('moreAboutContent');
@@ -1290,49 +1278,46 @@
 
             const habitatImgs = animal.habitat_url_img
                 ? `<div class="ma-habitat-img-wrap">
-                       <a href="${esc(animal.habitat_url_img)}" target="_blank">
-                           <img src="${esc(animal.habitat_url_img)}" alt="habitat">
-                       </a>
-                   </div>`
+                    <a href="${esc(animal.habitat_url_img)}" target="_blank">
+                        <img src="${esc(animal.habitat_url_img)}" alt="habitat">
+                    </a>
+                </div>`
                 : "";
 
-            const reasonsBlock  = renderListBlock("Reasons", animal.reasons);
-            const saveBlock     = renderListBlock("How to Save", animal.how_to_save);
-            const factsBlock    = renderListBlock("Interesting Facts", animal.facts, { noBullets: true });
-
-            const lineAfterReasons = (reasonsBlock && (saveBlock || factsBlock)) ? '<div class="ma-thin-line"></div>' : '';
-            const lineAfterSave    = (saveBlock && factsBlock) ? '<div class="ma-thin-line"></div>' : '';
+            const reasonsBlock   = renderListBlock("Threats", animal.reasons);
+            const howToSaveBlock = renderListBlock("How to Save", animal.how_to_save);
+            const factsBlock     = renderListBlock("Interesting Facts", animal.facts, { noBullets: true });
 
             content.innerHTML = `
-            <div class="ma-section ma-population">
-                <h3>Population</h3>
-                <p>${animal.population != null ? esc(animal.population) : "—"}</p>
-            </div>
-            <div class="ma-thin-line"></div>
-
-            <div class="ma-section">
-                <h3>Measures protect</h3>
-                <p>${animal.measures_protect ? esc(animal.measures_protect) : "—"}</p>
-            </div>
-            <div class="ma-thin-line"></div>
-
-            <div class="ma-section">
-                <h3>Habitat</h3>
-                <div class="ma-habitat">
-                    <div class="ma-habitat-text">
-                        ${habitatHtml}
-                    </div>
-                    ${habitatImgs}
+                <div class="ma-section ma-population">
+                    <h3>Population</h3>
+                    <p>${animal.population != null ? esc(animal.population) : "—"}</p>
                 </div>
-            </div>
-            <div class="ma-thin-line"></div>
+                <div class="ma-thin-line"></div>
 
-            ${reasonsBlock}
-            ${lineAfterReasons}
-            ${saveBlock}
-            ${lineAfterSave}
-            ${factsBlock}
-        `;
+                <div class="ma-section">
+                    <h3>Protection measures</h3>
+                    <p>${animal.measures_protect ? esc(animal.measures_protect) : "—"}</p>
+                </div>
+                <div class="ma-thin-line"></div>
+
+                <div class="ma-section">
+                    <h3>Habitat</h3>
+                    <div class="ma-habitat">
+                        <div class="ma-habitat-text">
+                            ${habitatHtml}
+                        </div>
+                        ${habitatImgs}
+                    </div>
+                </div>
+                <div class="ma-thin-line"></div>
+
+                ${reasonsBlock}
+                ${(reasonsBlock && howToSaveBlock) ? '<div class="ma-thin-line"></div>' : ''}
+                ${howToSaveBlock}
+                ${(howToSaveBlock && factsBlock) ? '<div class="ma-thin-line"></div>' : ''}
+                ${factsBlock}
+            `;
             sec.classList.add('open');
         }
 
@@ -1343,7 +1328,7 @@
             themeBtn.textContent = isDark ? '☽' : '☀';
         });
 
-        //обработчики таймлайна
+        //Таймлайн: обработчики
         document.getElementById('tlPlay').addEventListener('click', () => {
             if (timelinePlaying) pauseTimeline();
             else playTimeline();
