@@ -680,7 +680,6 @@
         let selectedAnimalId = null;
         const animalColors = {};
         let loadToken = 0;
-        let mapReady = false;
 
         //Таймлайн
         let timelinePending = [];
@@ -707,7 +706,6 @@
                 mapId: "DEMO_MAP_ID"
             });
             infoWindow = new InfoWindow();
-            mapReady = true;
 
             loadAnimals("/api/animals");
         }
@@ -722,14 +720,12 @@
             const token = ++loadToken;
             clearMap();
 
-            //Таймлайн: сброс
             timelinePending = [];
             timelineIndex = 0;
             timelineTotal = 0;
             pauseTimeline();
             updateTimelineUi();
 
-            //Фильтр: сброс
             for (const k in animalTracks) delete animalTracks[k];
             selectedAnimalId = null;
 
@@ -768,15 +764,7 @@
             }
             await Promise.all(Array.from({ length: PARALLEL }, worker));
             if (token !== loadToken) return;
-
-            console.log("[loadAnimals] tracks =", Object.keys(animalTracks).length);
-
-            if (mapReady) {
-                rebuildTimeline(null);
-                console.log("[loadAnimals] pending =", timelinePending.length, "index =", timelineIndex);
-            } else {
-                console.warn("[loadAnimals] map not ready");
-            }
+            rebuildTimeline(null);
 
             statusEl.textContent = shown === 0
                 ? "В Movebank нет доступных данных для этих видов."
@@ -813,57 +801,29 @@
             return el;
         }
 
-        function rebuildTimeline(filterId = null) {
-            pauseTimeline();
-            clearMap();
+        function drawAnimal(animal, points, color, bounds) {
+            animalColors[animal.id] = color;
 
-            timelinePending = [];
-            timelineIndex = 0;
+            const byIndividual = {};
+            points.filter(p => p.kind !== "approx")
+                  .forEach(p => (byIndividual[p.individual] ??= []).push(p));
 
-            const bounds = new google.maps.LatLngBounds();
-
-            Object.values(animalTracks).forEach(({ animal, color, points }) => {
-                if (filterId != null && String(animal.id) !== String(filterId)) return;
-
-                const byIndividual = {};
-                points.filter(p => p.kind !== "approx")
-                      .forEach(p => (byIndividual[p.individual] ??= []).push(p));
-
-                Object.entries(byIndividual).forEach(([name, pts]) => {
-                    pts.forEach((p, idx) => {
-                        timelinePending.push({
-                            type: "point",
-                            animal, color, bounds, name, point: p,
-                            isLast: idx === pts.length - 1
-                        });
+            Object.entries(byIndividual).forEach(([name, pts]) => {
+                pts.forEach((p, idx) => {
+                    timelinePending.push({
+                        type: "point",
+                        animal, color, bounds, name, point: p,
+                        isLast: idx === pts.length - 1
                     });
-                });
-
-                points.filter(p => p.kind === "approx").forEach(p => {
-                    timelinePending.push({ type: "approx", animal, color, bounds, point: p });
                 });
             });
 
+            points.filter(p => p.kind === "approx").forEach(p => {
+                timelinePending.push({ type: "approx", animal, color, bounds, point: p });
+            });
+
             timelineTotal = timelinePending.length;
-
-            if (timelinePending.length === 0) {
-                console.warn("[rebuildTimeline] nothing to show, tracks =", Object.keys(animalTracks).length);
-                updateTimelineUi();
-                return;
-            }
-
-            try {
-                while (timelineIndex < timelinePending.length) {
-                    showNextTimelineStep();
-                }
-            } catch (err) {
-                console.error("[rebuildTimeline] step failed:", err);
-            }
             updateTimelineUi();
-
-            if (map && timelinePending.length) {
-                map.fitBounds(bounds);
-            }
         }
 
         function showNextTimelineStep() {
@@ -908,10 +868,53 @@
 
             timelineIndex++;
             updateTimelineUi();
-            if (map) map.fitBounds(timelinePending[timelineIndex - 1].bounds);
+            map.fitBounds(timelinePending[timelineIndex - 1].bounds);
 
             if (timelineIndex >= timelinePending.length) {
                 pauseTimeline();
+            }
+        }
+
+        function rebuildTimeline(filterId = null) {
+            pauseTimeline();
+            clearMap();
+
+            timelinePending = [];
+            timelineIndex = 0;
+
+            const bounds = new google.maps.LatLngBounds();
+
+            Object.values(animalTracks).forEach(({ animal, color, points }) => {
+                if (filterId != null && String(animal.id) !== String(filterId)) return;
+
+                const byIndividual = {};
+                points.filter(p => p.kind !== "approx")
+                    .forEach(p => (byIndividual[p.individual] ??= []).push(p));
+
+                Object.entries(byIndividual).forEach(([name, pts]) => {
+                    pts.forEach((p, idx) => {
+                        timelinePending.push({
+                            type: "point",
+                            animal, color, bounds, name, point: p,
+                            isLast: idx === pts.length - 1
+                        });
+                    });
+                });
+
+                points.filter(p => p.kind === "approx").forEach(p => {
+                    timelinePending.push({ type: "approx", animal, color, bounds, point: p });
+                });
+            });
+
+            timelineTotal = timelinePending.length;
+
+            while (timelineIndex < timelinePending.length) {
+                showNextTimelineStep();
+            }
+            updateTimelineUi();
+
+            if (timelinePending.length && map) {
+                map.fitBounds(bounds);
             }
         }
 
@@ -1161,6 +1164,7 @@
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
         });
+
 
         function selectSub(btnEl) {
             const wasActive = btnEl.classList.contains('open');
