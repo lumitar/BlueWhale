@@ -680,6 +680,7 @@
         let selectedAnimalId = null;
         const animalColors = {};
         let loadToken = 0;
+        let mapReady = false;
 
         //Таймлайн
         let timelinePending = [];
@@ -706,6 +707,7 @@
                 mapId: "DEMO_MAP_ID"
             });
             infoWindow = new InfoWindow();
+            mapReady = true;
 
             loadAnimals("/api/animals");
         }
@@ -767,7 +769,14 @@
             await Promise.all(Array.from({ length: PARALLEL }, worker));
             if (token !== loadToken) return;
 
-            rebuildTimeline(null);
+            console.log("[loadAnimals] tracks =", Object.keys(animalTracks).length);
+
+            if (mapReady) {
+                rebuildTimeline(null);
+                console.log("[loadAnimals] pending =", timelinePending.length, "index =", timelineIndex);
+            } else {
+                console.warn("[loadAnimals] map not ready");
+            }
 
             statusEl.textContent = shown === 0
                 ? "В Movebank нет доступных данных для этих видов."
@@ -838,17 +847,23 @@
             timelineTotal = timelinePending.length;
 
             if (timelinePending.length === 0) {
-                console.warn("[rebuildTimeline] nothing to show, animalTracks =", Object.keys(animalTracks).length);
+                console.warn("[rebuildTimeline] nothing to show, tracks =", Object.keys(animalTracks).length);
                 updateTimelineUi();
                 return;
             }
 
-            while (timelineIndex < timelinePending.length) {
-                showNextTimelineStep();
+            try {
+                while (timelineIndex < timelinePending.length) {
+                    showNextTimelineStep();
+                }
+            } catch (err) {
+                console.error("[rebuildTimeline] step failed:", err);
             }
             updateTimelineUi();
 
-            if (map) map.fitBounds(bounds);
+            if (map && timelinePending.length) {
+                map.fitBounds(bounds);
+            }
         }
 
         function showNextTimelineStep() {
@@ -893,7 +908,7 @@
 
             timelineIndex++;
             updateTimelineUi();
-            map.fitBounds(timelinePending[timelineIndex - 1].bounds);
+            if (map) map.fitBounds(timelinePending[timelineIndex - 1].bounds);
 
             if (timelineIndex >= timelinePending.length) {
                 pauseTimeline();
@@ -1277,7 +1292,7 @@
                 try {
                     const parsed = JSON.parse(value);
                     if (Array.isArray(parsed)) return parsed.filter(Boolean);
-                } catch {  }
+                } catch { /* не JSON */ }
                 return value.trim() ? [value] : null;
             }
             return [value];
