@@ -718,7 +718,6 @@
             const token = ++loadToken;
             clearMap();
 
-            //Таймлайн
             timelinePending = [];
             timelineIndex = 0;
             timelineTotal = 0;
@@ -763,6 +762,9 @@
             statusEl.textContent = shown === 0
                 ? "В Movebank нет доступных данных для этих видов."
                 : `Готово к воспроизведению: видов ${shown} из ${animals.length} (нажмите ▶)`;
+            while (timelineIndex < timelinePending.length) {
+                showNextTimelineStep();
+            }
             if (errors) statusEl.textContent += ` (ошибок запросов: ${errors})`;
         }
 
@@ -795,7 +797,6 @@
             return el;
         }
 
-        //Таймлайн: копим шаги вместо отрисовки
         function drawAnimal(animal, points, color, bounds) {
             animalColors[animal.id] = color;
 
@@ -821,7 +822,6 @@
             updateTimelineUi();
         }
 
-        //Таймлайн: показать один шаг
         function showNextTimelineStep() {
             if (timelineIndex >= timelinePending.length) {
                 pauseTimeline();
@@ -871,7 +871,6 @@
             }
         }
 
-        //Таймлайн: обновить UI
         function updateTimelineUi() {
             const slider = document.getElementById('tlSlider');
             const label  = document.getElementById('tlLabel');
@@ -883,10 +882,13 @@
             label.textContent = percent + "%";
         }
 
-        //Таймлайн: запуск
         function playTimeline() {
             if (timelinePlaying) return;
-            if (timelineIndex >= timelinePending.length) return;
+            if (timelineIndex >= timelinePending.length) {
+                clearMap();
+                timelineIndex = 0;
+                updateTimelineUi();
+            }
             timelinePlaying = true;
             const btnPlay = document.getElementById('tlPlay');
             btnPlay.classList.add('active');
@@ -894,7 +896,6 @@
             timelineTimer = setInterval(showNextTimelineStep, TIMELINE_STEP_MS);
         }
 
-        //Таймлайн: пауза
         function pauseTimeline() {
             timelinePlaying = false;
             clearInterval(timelineTimer);
@@ -903,7 +904,6 @@
             if (btnPlay) { btnPlay.classList.remove('active'); btnPlay.textContent = "▶"; }
         }
 
-        //Таймлайн: сброс
         function resetTimeline() {
             pauseTimeline();
             clearMap();
@@ -1074,7 +1074,7 @@
             });
         }
 
-        //Меню: загрузка данных
+        //Меню
         async function loadMenu() {
             if (!menuPromise) {
                 menuPromise = (async () => {
@@ -1102,14 +1102,12 @@
             return menuPromise;
         }
 
-        //Меню: раскрытие семейства
         function toggleMain(btnEl) {
             btnEl.classList.toggle('open');
             const sub = btnEl.nextElementSibling;
             if (sub && sub.classList.contains('sub')) sub.classList.toggle('open');
         }
 
-        //Меню: шторка
         function toggleDrawer() {
             const isOpen = drawer.classList.toggle('open');
             btn.textContent = isOpen ? '✖' : '☰';
@@ -1120,7 +1118,7 @@
             if (e.key === 'Escape' && drawer.classList.contains('open')) toggleDrawer();
         });
 
-        //Меню: клик по виду
+
         function selectSub(btnEl) {
             const wasActive = btnEl.classList.contains('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
@@ -1138,7 +1136,6 @@
             }
         }
 
-        //Меню: подсветка вида при клике по маркеру
         async function highlightSpecies(animalId) {
             if (!familiesData.length) await loadMenu();
 
@@ -1180,7 +1177,6 @@
             return name ? `${esc(status)} (${name})` : esc(status);
         }
 
-        //Правая шторка: открыть
         function openAnimalCard(animal, family) {
             const right = document.getElementById('drawerRight');
             document.getElementById('rightContent').innerHTML = animalCardHtml(animal, family);
@@ -1197,7 +1193,6 @@
             renderMoreAbout(animal);
         }
 
-        //Правая шторка: карточка
         function animalCardHtml(animal, family) {
             const desc = animal.description || "";
             const color = animalColors[animal.id];
@@ -1224,7 +1219,6 @@
                 </div>`;
         }
 
-        //Правая шторка: закрыть
         function closeRightDrawer() {
             document.getElementById('drawerRight').classList.remove('open');
             document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
@@ -1244,7 +1238,6 @@
             return [value];
         }
 
-        //More About: список
         function renderListBlock(title, value, { noBullets = false } = {}) {
             const list = asList(value);
             if (!list || list.length === 0) return "";
@@ -1256,7 +1249,6 @@
                 </div>`;
         }
 
-        //More About: рендер
         function renderMoreAbout(animal) {
             const sec = document.getElementById('moreAboutSection');
             const content = document.getElementById('moreAboutContent');
@@ -1328,7 +1320,7 @@
             themeBtn.textContent = isDark ? '☽' : '☀';
         });
 
-        //Таймлайн: обработчики
+        //Таймлайн
         document.getElementById('tlPlay').addEventListener('click', () => {
             if (timelinePlaying) pauseTimeline();
             else playTimeline();
