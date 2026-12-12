@@ -676,6 +676,8 @@
 
         let map, infoWindow, AdvancedMarkerElement;
         let overlays = [];
+        const animalTracks = {};
+        let selectedAnimalId = null;
         const animalColors = {};
         let loadToken = 0;
 
@@ -724,6 +726,9 @@
             pauseTimeline();
             updateTimelineUi();
 
+            for (const k in animalTracks) delete animalTracks[k];
+            selectedAnimalId = null;
+
             let animals;
             try {
                 animals = await (await fetch(url)).json();
@@ -748,7 +753,8 @@
                         if (res.error) errors++;
                         if (res.points && res.points.length) {
                             shown++;
-                            drawAnimal(animal, res.points, COLORS[i % COLORS.length], bounds);
+                            const color = COLORS[i % COLORS.length];
+                            animalTracks[animal.id] = { animal, color, points: res.points };
                         }
                     } catch (e) {
                         errors++;
@@ -758,13 +764,11 @@
             }
             await Promise.all(Array.from({ length: PARALLEL }, worker));
             if (token !== loadToken) return;
+            rebuildTimeline(null);
 
             statusEl.textContent = shown === 0
                 ? "В Movebank нет доступных данных для этих видов."
                 : `Готово к воспроизведению: видов ${shown} из ${animals.length} (нажмите ▶)`;
-            while (timelineIndex < timelinePending.length) {
-                showNextTimelineStep();
-            }
             if (errors) statusEl.textContent += ` (ошибок запросов: ${errors})`;
         }
 
@@ -868,6 +872,49 @@
 
             if (timelineIndex >= timelinePending.length) {
                 pauseTimeline();
+            }
+        }
+
+        function rebuildTimeline(filterId = null) {
+            pauseTimeline();
+            clearMap();
+
+            timelinePending = [];
+            timelineIndex = 0;
+
+            const bounds = new google.maps.LatLngBounds();
+
+            Object.values(animalTracks).forEach(({ animal, color, points }) => {
+                if (filterId != null && String(animal.id) !== String(filterId)) return;
+
+                const byIndividual = {};
+                points.filter(p => p.kind !== "approx")
+                    .forEach(p => (byIndividual[p.individual] ??= []).push(p));
+
+                Object.entries(byIndividual).forEach(([name, pts]) => {
+                    pts.forEach((p, idx) => {
+                        timelinePending.push({
+                            type: "point",
+                            animal, color, bounds, name, point: p,
+                            isLast: idx === pts.length - 1
+                        });
+                    });
+                });
+
+                points.filter(p => p.kind === "approx").forEach(p => {
+                    timelinePending.push({ type: "approx", animal, color, bounds, point: p });
+                });
+            });
+
+            timelineTotal = timelinePending.length;
+
+            while (timelineIndex < timelinePending.length) {
+                showNextTimelineStep();
+            }
+            updateTimelineUi();
+
+            if (timelinePending.length && map) {
+                map.fitBounds(bounds);
             }
         }
 
@@ -1129,8 +1176,13 @@
                 const aIdx = +btnEl.dataset.animalIndex;
                 const family = familiesData[fIdx];
                 const animal = family.animals[aIdx];
+
+                selectedAnimalId = animal.id;
+                rebuildTimeline(animal.id);
                 openAnimalCard(animal, family);
             } else {
+                selectedAnimalId = null;
+                rebuildTimeline(null);
                 closeRightDrawer();
                 document.getElementById('moreAboutSection').classList.remove('open');
             }
@@ -1138,6 +1190,18 @@
 
         async function highlightSpecies(animalId) {
             if (!familiesData.length) await loadMenu();
+
+            if (String(selectedAnimalId) === String(animalId)) {
+                selectedAnimalId = null;
+                rebuildTimeline(null);
+                closeRightDrawer();
+                document.getElementById('moreAboutSection').classList.remove('open');
+                document.querySelectorAll('.subBtn.open').forEach(b => b.classList.remove('open'));
+                return;
+            }
+
+            selectedAnimalId = animalId;
+            rebuildTimeline(animalId);
 
             let fIdx = -1, aIdx = -1;
             for (let i = 0; i < familiesData.length; i++) {
