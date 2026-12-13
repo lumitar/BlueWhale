@@ -50,24 +50,21 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/families":
             return self.send_json(db.families())
 
+        if url.path == "/api/grouped":
+            return self.send_json(db.animals_grouped())
+
         if url.path == "/api/animals":
             family = query.get("family", [""])[0]
             return self.send_json(db.animals(family))
-
-        if url.path == "/api/family_info":
-            info = db.family_info(query.get("family", [""])[0])
-            if info is None:
-                return self.send_json({"error": "для этого семейства сводки нет"}, 404)
-            return self.send_json(info)
 
         if url.path == "/api/points":
             try:
                 animal_id = int(query.get("animal_id", [""])[0])
             except ValueError:
-                return self.send_json({"error": "нужен animal_id"}, 400)
+                return self.send_json({"error": "need animal_id"}, 400)
             result = db.points_of_animal(animal_id, get_client)
             if result is None:
-                return self.send_json({"error": "вид не найден"}, 404)
+                return self.send_json({"error": "The species was not found."}, 404)
             points, error = result
             return self.send_json({"points": points, "error": error})
 
@@ -86,7 +83,8 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     db.init_db()
+    db.backfill_animal_data()
     if not os.getenv("GOOGLE_MAPS_KEY"):
-        print("Внимание: в .env не задан GOOGLE_MAPS_KEY, карта не загрузится")
-    print(f"Сервер запущен: http://localhost:{PORT}")
+        print("Attention: the GOOGLE_MAPS_KEY is not set in the .env file, so the map will not load.")
+    print(f"The server is running.: http://localhost:{PORT}")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
