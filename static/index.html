@@ -565,7 +565,7 @@
         #tlLabel {
             font-size: 14px;
             color: var(--text-on-panel);
-            min-width: 48px;
+            min-width: 96px;
             text-align: right;
         }
         body.dark #tlLabel { color: var(--text-color); }
@@ -609,7 +609,7 @@
 <body>
     <h1>
         <img src="/whale-logo.svg" alt="Кит">
-        <span>Tracker for Red‑Book marine animals and birds</span>
+        <span>Tracker for Red‑Book marine mammals and birds</span>
     </h1>
 
     <div id="status">Data loading…</div>
@@ -890,6 +890,10 @@
                 });
             });
 
+            timelinePending.sort((a, b) =>
+                String(a.point?.observed_at || "").localeCompare(String(b.point?.observed_at || ""))
+            );
+
             timelineTotal = timelinePending.length;
 
             while (timelineIndex < timelinePending.length) {
@@ -902,15 +906,29 @@
             }
         }
 
+        function formatDate(s) {
+            if (!s) return "—";
+            const d = new Date(s);
+            if (isNaN(d)) return String(s).slice(0, 10);
+            return d.toLocaleDateString("ru-RU", { year: "numeric", month: "2-digit", day: "2-digit" });
+        }
+
         function updateTimelineUi() {
             const slider = document.getElementById('tlSlider');
             const label  = document.getElementById('tlLabel');
             if (!slider || !label) return;
 
             const total = timelinePending.length || 1;
-            const percent = Math.round((timelineIndex / total) * 100);
             slider.value = timelineIndex === 0 ? 0 : Math.round((timelineIndex / total) * 1000) / 10;
-            label.textContent = percent + "%";
+
+            if (timelineIndex === 0) {
+                label.textContent = "—";
+                return;
+            }
+            const step = timelinePending[timelineIndex - 1];
+            const raw = step?.point?.observed_at || "";
+            label.textContent = formatDate(raw);
+            label.title = raw || "";
         }
 
         function playTimeline() {
@@ -1250,9 +1268,9 @@
                     ${img}
                     <div class="animal-info">
                         <h2>${esc(animal.scientific_name)}${dot}</h2>
-                        <p><b>Семейство:</b> ${esc(family.family)}</p>
-                        <p><b>Отряд:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
-                        <p><b>Статус:</b> ${statusWithName(animal.status)}</p>
+                        <p><b>Family:</b> ${esc(family.family)}</p>
+                        <p><b>Order:</b> ${esc(animal.family_spec || family.family_spec || "—")}</p>
+                        <p><b>Status:</b> ${statusWithName(animal.status)}</p>
                         <p>${esc(desc)}</p>
                         <p>
                             <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
