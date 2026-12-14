@@ -54,7 +54,7 @@ BlueWhale — интерактивный проект, посвящённый и
 ### 1. Скачать проект
 
 ```bash
-git clone https://github.com/ВАШ_НИК/BlueWhale.git
+git clone https://github.com/lumitar/BlueWhale.git
 cd BlueWhale
 ```
 
