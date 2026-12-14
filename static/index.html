@@ -81,13 +81,6 @@
             background: var(--c);
         }
 
-        .card { max-width: 260px; text-align: left; color: #222; font-family: sans-serif; }
-        .card img { width: 100%; border-radius: 6px; }
-        .card h3 { margin: 8px 0 2px; }
-        .card p { font-size: 0.85rem; }
-        .note { font-size: 0.8rem; color: #666; }
-        .note.warn { color: #a33; }
-
         .mainBtn {
             position: fixed;
             top: 20px;
@@ -609,7 +602,7 @@
 <body>
     <h1>
         <img src="/whale-logo.svg" alt="Кит">
-        <span>Tracker for Red‑Book marine mammals and birds</span>
+        <span>Tracker for Red‑Book marine animals and birds</span>
     </h1>
 
     <div id="status">Data loading…</div>
@@ -619,7 +612,7 @@
         <button class="tlBtn" id="tlPlay" title="Play / пауза">▶</button>
         <button class="tlBtn" id="tlReset" title="Reset">↺</button>
         <input type="range" id="tlSlider" min="0" max="100" value="0" step="0.1">
-        <span id="tlLabel">0%</span>
+        <span id="tlLabel">>—</span>
     </div>
 
     <button class="mainBtn" id="mainbutton" aria-label="Open menu">☰</button>
@@ -658,9 +651,8 @@
     <script>
         const COLORS = ["#FFFF00", "#0099FF", "#FF00FF", "#00FF99", "#FF6600", "#FFFFFF"];
         const PARALLEL = 3;
-        const DESC_LIMIT = 300;
 
-        let map, infoWindow, AdvancedMarkerElement;
+        let map, AdvancedMarkerElement;
         let overlays = [];
         const animalTracks = {};
         let selectedAnimalId = null;
@@ -681,7 +673,7 @@
         }
 
         async function initMap() {
-            const { Map, InfoWindow } = await google.maps.importLibrary("maps");
+            const { Map } = await google.maps.importLibrary("maps");
             ({ AdvancedMarkerElement } = await google.maps.importLibrary("marker"));
 
             map = new Map(document.getElementById("map"), {
@@ -689,7 +681,6 @@
                 zoom: 2,
                 mapId: "DEMO_MAP_ID"
             });
-            infoWindow = new InfoWindow();
 
             loadAnimals("/api/animals");
         }
@@ -697,7 +688,6 @@
         function clearMap() {
             overlays.forEach(o => (o.setMap ? o.setMap(null) : (o.map = null)));
             overlays = [];
-            infoWindow.close();
         }
 
         async function loadAnimals(url) {
@@ -756,21 +746,8 @@
             if (errors) statusEl.textContent += ` (query errors: ${errors})`;
         }
 
-        function cardHtml(animal, note) {
-            const desc = animal.description || "";
-            const short = desc.length > DESC_LIMIT ? desc.slice(0, DESC_LIMIT) + "…" : desc;
-            return `
-                <div class="card">
-                    <img src="${esc(animal.image_url)}" alt="${esc(animal.scientific_name)}">
-                    <h3>${esc(animal.scientific_name)} (${esc(animal.status)})</h3>
-                    ${note}
-                    <p>${esc(short)}</p>
-                    <a href="${esc(animal.iucn_url)}" target="_blank">IUCN</a> ·
-                    <a href="${esc(animal.wikipedia_url)}" target="_blank">Wikipedia</a>
-                </div>`;
-        }
 
-        function addMarker(position, content, title, html, animalId) {
+        function addMarker(position, content, title, animalId) {
             const marker = new AdvancedMarkerElement({ map, position, content, title });
             marker.addListener("click", () => {
                 if (animalId != null) highlightSpecies(animalId);
@@ -783,31 +760,6 @@
             el.className = className;
             el.style.setProperty("--c", color);
             return el;
-        }
-
-        function drawAnimal(animal, points, color, bounds) {
-            animalColors[animal.id] = color;
-
-            const byIndividual = {};
-            points.filter(p => p.kind !== "approx")
-                  .forEach(p => (byIndividual[p.individual] ??= []).push(p));
-
-            Object.entries(byIndividual).forEach(([name, pts]) => {
-                pts.forEach((p, idx) => {
-                    timelinePending.push({
-                        type: "point",
-                        animal, color, bounds, name, point: p,
-                        isLast: idx === pts.length - 1
-                    });
-                });
-            });
-
-            points.filter(p => p.kind === "approx").forEach(p => {
-                timelinePending.push({ type: "approx", animal, color, bounds, point: p });
-            });
-
-            timelineTotal = timelinePending.length;
-            updateTimelineUi();
         }
 
         function showNextTimelineStep() {
@@ -835,19 +787,13 @@
                 }
 
                 if (step.isLast) {
-                    const note = `<div class="note">Species: ${esc(name)}, last point: ${esc(point.observed_at)}</div>`;
-                    addMarker(position, makeEl("dot", color),
-                              animal.scientific_name, cardHtml(animal, note), animal.id);
+                    addMarker(position, makeEl("dot", color), animal.scientific_name, animal.id);
                 }
             } else if (step.type === "approx") {
                 const { animal, color, bounds, point } = step;
                 const position = { lat: point.lat, lng: point.lng };
                 bounds.extend(position);
-                const note = `<div class="note warn">Approximate location: research area
-                    «${esc(point.study_name)}» in Movebank. The data is protected by the owners,
-                    The dot indicates the location where the scientists work, not the animal.</div>`;
-                addMarker(position, makeEl("dot", color),
-                          animal.scientific_name, cardHtml(animal, note), animal.id);
+                addMarker(position, makeEl("dot", color), animal.scientific_name, animal.id);
             }
 
             timelineIndex++;
@@ -1079,7 +1025,7 @@
 
             const applyBtn = document.createElement('button');
             applyBtn.className = 'filter-apply-btn';
-            applyBtn.textContent = 'Применить';
+            applyBtn.textContent = 'Apply';
             applyBtn.onclick = () => {
                 const checked = [];
                 panel.querySelectorAll('input[type=checkbox]:checked').forEach(cb => checked.push(cb.value));
