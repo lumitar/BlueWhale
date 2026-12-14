@@ -1,3 +1,4 @@
+import concurrent.futures
 import csv
 import hashlib
 import io
@@ -14,7 +15,8 @@ BASE = "https://www.movebank.org/movebank/service/direct-read"
 GPS_SENSOR_ID = 653
 LOCATION_SENSORS = ("gps", "argos-doppler-shift")
 STUDIES_TTL = 24 * 60 * 60
-MIN_INTERVAL = 1.5
+MIN_INTERVAL = 1.5   
+MAX_PARALLEL = 3    
 MAX_RETRIES = 5
 
 
@@ -32,49 +34,69 @@ class Movebank:
         password = password or os.getenv("MOVEBANK_PASSWORD")
         if not user or not password:
             raise MovebankError("В .env не заданы MOVEBANK_USER и MOVEBANK_PASSWORD")
-        self.session = requests.Session()
-        self.session.auth = (user, password)
+        self._user = user
+        self._password = password
+        self._local = threading.local()         
         self._studies = None
         self._studies_time = 0.0
         self._sensor_map = None
-        self._lock = threading.RLock()
-        self._last_request = 0.0
+        self._lock = threading.RLock()           
+        self._slot_lock = threading.Lock()      
+        self._next_slot = 0.0
+        self._inflight = threading.Semaphore(MAX_PARALLEL)
+
+    def _session(self):
+        s = getattr(self._local, "session", None)
+        if s is None:
+            s = requests.Session()
+            s.auth = (self._user, self._password)
+            self._local.session = s
+        return s
 
     @staticmethod
     def _is_license(resp):
         return "accept-license" in resp.headers or \
             "text/html" in resp.headers.get("Content-Type", "")
 
+    def _wait_for_slot(self):
+        """Каждый запрос получает свой момент старта; старты разнесены на MIN_INTERVAL."""
+        with self._slot_lock:
+            now = time.monotonic()
+            start = max(now, self._next_slot)
+            self._next_slot = start + MIN_INTERVAL
+        delay = start - now
+        if delay > 0:
+            time.sleep(delay)
+
     def _get(self, params):
         for attempt in range(MAX_RETRIES):
-            pause = MIN_INTERVAL - (time.time() - self._last_request)
-            if pause > 0:
-                time.sleep(pause)
-            r = self.session.get(BASE, params=params, timeout=120)
-            self._last_request = time.time()
+            self._wait_for_slot()
+            with self._inflight:
+                r = self._session().get(BASE, params=params, timeout=120)
             if r.status_code != 429:
                 return r
             try:
                 delay = int(r.headers.get("Retry-After", ""))
             except ValueError:
                 delay = 5 * (attempt + 1)
-            print(f"[movebank] 429, жду {delay} с (попытка {attempt + 1})")
-            time.sleep(min(delay, 60))
+            delay = min(delay, 60)
+            print(f"[movebank] 429, пауза для всех потоков {delay} с (попытка {attempt + 1})")
+            with self._slot_lock:   
+                self._next_slot = max(self._next_slot, time.monotonic() + delay)
         return r
 
     def _read(self, **params):
-        with self._lock:
-            r = self._get(params)
-            if r.status_code == 401:
-                raise MovebankError("Movebank не принял логин или пароль")
-            if self._is_license(r):
-                md5 = hashlib.md5(r.content).hexdigest()
-                r = self._get({**params, "license-md5": md5})
-            r.raise_for_status()
-            if self._is_license(r):
-                raise MovebankError("Не удалось принять условия использования исследования")
-            r.encoding = "utf-8"
-            return list(csv.DictReader(io.StringIO(r.text)))
+        r = self._get(params)
+        if r.status_code == 401:
+            raise MovebankError("Movebank не принял логин или пароль")
+        if self._is_license(r):
+            md5 = hashlib.md5(r.content).hexdigest()
+            r = self._get({**params, "license-md5": md5})
+        r.raise_for_status()
+        if self._is_license(r):
+            raise MovebankError("Не удалось принять условия использования исследования")
+        r.encoding = "utf-8"
+        return list(csv.DictReader(io.StringIO(r.text)))
 
     def studies(self):
         with self._lock:
@@ -122,6 +144,10 @@ class Movebank:
         return result
 
     def sensor_map(self):
+        with self._lock:
+            return self._sensor_map_locked()
+
+    def _sensor_map_locked(self):
         if self._sensor_map is None:
             try:
                 rows = self._read(entity_type="tag_type")
@@ -166,6 +192,12 @@ class Movebank:
                 pts.append(last)
         return pts
 
+    def _events_parallel(self, study_id, individuals, sensors, max_points):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_PARALLEL) as ex:
+            futures = [ex.submit(self.events, study_id, ind["id"], sensors, max_points)
+                       for ind in individuals]
+            return [(ind, f.result()) for ind, f in zip(individuals, futures)]
+
     def tracks_for_taxon(self, taxon, max_studies=2, max_individuals=3,
                          max_points=100, max_tries=8):
         result, failed = [], 0
@@ -173,25 +205,25 @@ class Movebank:
             study_id = st["id"]
             try:
                 sensors = self.sensors_for_study(st)
-                got = tried = 0
-                for ind in self.individuals(study_id, taxon):
-                    if got >= max_individuals or tried >= max_tries:
-                        break
-                    tried += 1
-                    pts = self.events(study_id, ind["id"], sensors, max_points)
-                    if not pts:
-                        continue
-                    got += 1
-                    for p in pts:
-                        result.append({
-                            "study_id": int(study_id),
-                            "study_name": st.get("name") or "",
-                            "kind": "track",
-                            "individual": ind.get("local_identifier") or ind["id"],
-                            "lat": float(p["location_lat"]),
-                            "lng": float(p["location_long"]),
-                            "observed_at": p["timestamp"],
-                        })
+                candidates = self.individuals(study_id, taxon)[:max_tries]
+                got = pos = 0
+                while got < max_individuals and pos < len(candidates):
+                    batch = candidates[pos:pos + (max_individuals - got)]
+                    pos += len(batch)
+                    for ind, pts in self._events_parallel(study_id, batch, sensors, max_points):
+                        if not pts:
+                            continue
+                        got += 1
+                        for p in pts:
+                            result.append({
+                                "study_id": int(study_id),
+                                "study_name": st.get("name") or "",
+                                "kind": "track",
+                                "individual": ind.get("local_identifier") or ind["id"],
+                                "lat": float(p["location_lat"]),
+                                "lng": float(p["location_long"]),
+                                "observed_at": p["timestamp"],
+                            })
             except (requests.RequestException, MovebankError) as e:
                 failed += 1
                 print(f"[movebank] исследование {study_id}: {e}")
